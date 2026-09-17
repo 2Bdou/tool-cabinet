@@ -24,9 +24,13 @@ function formatJson(input: string, pretty: boolean) {
 
 export function JsonTool() {
   const [input, setInput] = useState('{\n  "hello": "工坊"\n}')
-  const [pretty, setPretty] = useState(true)
 
-  const result = useMemo(() => formatJson(input, pretty), [input, pretty])
+  const result = useMemo(() => formatJson(input, true), [input])
+
+  function apply(pretty: boolean) {
+    const next = formatJson(input, pretty)
+    if (next.ok) setInput(next.text)
+  }
 
   return (
     <div className="flex flex-col gap-5">
@@ -42,18 +46,9 @@ export function JsonTool() {
         <p className="text-sm text-[#ff8f6b]">{result.error}</p>
       ) : null}
       <ActionRow>
-        <Button onClick={() => setPretty(true)}>美化</Button>
-        <Button variant="outline" onClick={() => setPretty(false)}>
+        <Button onClick={() => apply(true)}>美化</Button>
+        <Button variant="outline" onClick={() => apply(false)}>
           压缩
-        </Button>
-        <Button
-          variant="outline"
-          onClick={() => {
-            const next = formatJson(input, pretty)
-            if (next.ok) setInput(next.text)
-          }}
-        >
-          写回输入框
         </Button>
         <CopyButton value={result.text} />
       </ActionRow>

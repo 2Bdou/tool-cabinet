@@ -50,6 +50,31 @@ export function ActionRow({ children }: { children: ReactNode }) {
   return <div className="flex flex-wrap items-center gap-2">{children}</div>
 }
 
+export function ToggleChip({
+  pressed,
+  onPressedChange,
+  children,
+}: {
+  pressed: boolean
+  onPressedChange: (next: boolean) => void
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onClick={() => onPressedChange(!pressed)}
+      className={
+        pressed
+          ? "h-8 rounded-lg border border-[rgba(122,162,255,0.45)] bg-[rgba(122,162,255,0.16)] px-3 text-sm text-[#e8ecf7]"
+          : "h-8 rounded-lg border border-white/12 bg-white/4 px-3 text-sm text-[#9aa6c3] hover:border-white/20 hover:text-[#e8ecf7]"
+      }
+    >
+      {children}
+    </button>
+  )
+}
+
 export function StatGrid({
   items,
 }: {

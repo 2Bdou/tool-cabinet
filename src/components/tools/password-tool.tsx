@@ -3,9 +3,8 @@
 import { useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Switch } from "@/components/ui/switch"
 import { CopyButton } from "@/components/copy-button"
-import { ActionRow, Field, ResultBlock } from "@/components/tool-kit"
+import { ActionRow, Field, ResultBlock, ToggleChip } from "@/components/tool-kit"
 
 const SETS = {
   lower: "abcdefghijklmnopqrstuvwxyz",
@@ -77,7 +76,7 @@ export function PasswordTool() {
           />
         </Field>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="flex flex-wrap gap-2">
         {(
           [
             ["小写字母", lower, setLower],
@@ -87,10 +86,9 @@ export function PasswordTool() {
             ["排除易混字符", avoidAmbiguous, setAvoidAmbiguous],
           ] as const
         ).map(([label, checked, setter]) => (
-          <label key={label} className="flex items-center gap-2 text-sm">
-            <Switch checked={checked} onCheckedChange={setter} />
+          <ToggleChip key={label} pressed={checked} onPressedChange={setter}>
             {label}
-          </label>
+          </ToggleChip>
         ))}
       </div>
       <ActionRow>

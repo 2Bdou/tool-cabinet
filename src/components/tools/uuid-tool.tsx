@@ -3,9 +3,8 @@
 import { useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Switch } from "@/components/ui/switch"
 import { CopyButton } from "@/components/copy-button"
-import { ActionRow, Field, ResultBlock } from "@/components/tool-kit"
+import { ActionRow, Field, ResultBlock, ToggleChip } from "@/components/tool-kit"
 
 function makeUuid() {
   return crypto.randomUUID()
@@ -27,8 +26,8 @@ export function UuidTool() {
     [values, uppercase, hyphens]
   )
 
-  function generate() {
-    const size = Math.min(100, Math.max(1, Number(count) || 1))
+  function generate(nextCount = count) {
+    const size = Math.min(100, Math.max(1, Number(nextCount) || 1))
     setCount(size)
     setValues(Array.from({ length: size }, () => makeUuid()))
   }
@@ -41,29 +40,26 @@ export function UuidTool() {
             type="number"
             min={1}
             max={100}
-            value={count}
-            onChange={(event) => setCount(Number(event.target.value))}
+            value={Number.isNaN(count) ? "" : count}
+            onChange={(event) => {
+              const next = Number(event.target.value)
+              setCount(next)
+            }}
           />
         </Field>
-        <Field label="大写">
+        <Field label="格式">
           <div className="flex h-8 items-center gap-2">
-            <Switch checked={uppercase} onCheckedChange={setUppercase} />
-            <span className="text-sm text-muted-foreground">
-              {uppercase ? "ABC-DEF" : "abc-def"}
-            </span>
-          </div>
-        </Field>
-        <Field label="连字符">
-          <div className="flex h-8 items-center gap-2">
-            <Switch checked={hyphens} onCheckedChange={setHyphens} />
-            <span className="text-sm text-muted-foreground">
-              {hyphens ? "保留 -" : "去掉 -"}
-            </span>
+            <ToggleChip pressed={uppercase} onPressedChange={setUppercase}>
+              大写
+            </ToggleChip>
+            <ToggleChip pressed={hyphens} onPressedChange={setHyphens}>
+              连字符
+            </ToggleChip>
           </div>
         </Field>
       </div>
       <ActionRow>
-        <Button onClick={generate}>生成 UUID v4</Button>
+        <Button onClick={() => generate()}>生成 {Math.max(1, Number(count) || 1)} 条 UUID</Button>
         <CopyButton value={output} label="复制全部" />
       </ActionRow>
       <ResultBlock value={output} placeholder="点击生成后会出现 UUID" />

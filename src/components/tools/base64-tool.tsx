@@ -3,10 +3,8 @@
 import { useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Switch } from "@/components/ui/switch"
 import { CopyButton } from "@/components/copy-button"
-import { ActionRow, Field, ResultBlock } from "@/components/tool-kit"
+import { ActionRow, Field, ResultBlock, ToggleChip } from "@/components/tool-kit"
 
 function toBase64(input: string, urlSafe: boolean) {
   const bytes = new TextEncoder().encode(input)
@@ -34,8 +32,8 @@ function fromBase64(input: string) {
 }
 
 export function Base64Tool() {
-  const [mode, setMode] = useState("encode")
-  const [input, setInput] = useState("")
+  const [mode, setMode] = useState<"encode" | "decode">("encode")
+  const [input, setInput] = useState("工坊 · 工具箱")
   const [urlSafe, setUrlSafe] = useState(false)
 
   const { output, error } = useMemo(() => {
@@ -55,52 +53,56 @@ export function Base64Tool() {
 
   return (
     <div className="flex flex-col gap-5">
-      <Tabs
-        value={mode}
-        onValueChange={(value) => {
-          if (typeof value === "string") setMode(value)
-        }}
+      <div className="flex flex-wrap gap-2">
+        <ToggleChip
+          pressed={mode === "encode"}
+          onPressedChange={() => setMode("encode")}
+        >
+          编码
+        </ToggleChip>
+        <ToggleChip
+          pressed={mode === "decode"}
+          onPressedChange={() => setMode("decode")}
+        >
+          解码
+        </ToggleChip>
+        <ToggleChip pressed={urlSafe} onPressedChange={setUrlSafe}>
+          URL Safe
+        </ToggleChip>
+      </div>
+      <Field
+        label={mode === "encode" ? "原文" : "Base64"}
+        hint="输入后即时转换"
       >
-        <TabsList>
-          <TabsTrigger value="encode">编码</TabsTrigger>
-          <TabsTrigger value="decode">解码</TabsTrigger>
-        </TabsList>
-        <TabsContent value={mode} className="mt-4 flex flex-col gap-4">
-          <Field
-            label={mode === "encode" ? "原文" : "Base64"}
-            hint="UTF-8"
-          >
-            <Textarea
-              value={input}
-              onChange={(event) => setInput(event.target.value)}
-              placeholder={
-                mode === "encode"
-                  ? "输入要编码的文本"
-                  : "输入要解码的 Base64"
-              }
-              className="min-h-36"
-            />
-          </Field>
-          <Field label="URL Safe">
-            <div className="flex h-8 items-center gap-2">
-              <Switch checked={urlSafe} onCheckedChange={setUrlSafe} />
-              <span className="text-sm text-muted-foreground">
-                用 - _ 替换 + /，并去掉 =
-              </span>
-            </div>
-          </Field>
-        </TabsContent>
-      </Tabs>
-      {error ? (
-        <p className="text-sm text-[#ff8f6b]">{error}</p>
-      ) : null}
+        <Textarea
+          value={input}
+          onChange={(event) => setInput(event.target.value)}
+          placeholder={
+            mode === "encode" ? "输入要编码的文本" : "输入要解码的 Base64"
+          }
+          className="min-h-36"
+        />
+      </Field>
+      {error ? <p className="text-sm text-[#ff8f6b]">{error}</p> : null}
       <ActionRow>
-        <Button variant="outline" onClick={() => setInput("")}>
+        <Button
+          variant="outline"
+          onClick={() => {
+            setInput(output)
+            setMode(mode === "encode" ? "decode" : "encode")
+          }}
+          disabled={!output}
+        >
+          把结果送去{mode === "encode" ? "解码" : "编码"}
+        </Button>
+        <Button variant="ghost" onClick={() => setInput("")}>
           清空
         </Button>
         <CopyButton value={output} />
       </ActionRow>
-      <ResultBlock value={output} />
+      <Field label={mode === "encode" ? "编码结果" : "解码结果"}>
+        <ResultBlock value={output} />
+      </Field>
     </div>
   )
 }
