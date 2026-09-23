@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
+import { PageShell } from "@/components/page-shell"
 import { RelatedTools, SiteFooter, ToolHeading } from "@/components/site-chrome"
 import { ToolBody } from "@/components/tools/tool-body"
 import { getTool, tools } from "@/lib/tools"
@@ -35,11 +36,11 @@ export default async function ToolPage({
 
   return (
     <>
-      <main className="mx-auto w-[min(1080px,calc(100%-2rem))] flex-1 py-10">
+      <PageShell>
         <ToolHeading tool={tool} />
         <ToolBody slug={tool.slug} />
         <RelatedTools slug={tool.slug} />
-      </main>
+      </PageShell>
       <SiteFooter />
     </>
   )

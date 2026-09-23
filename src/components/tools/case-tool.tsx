@@ -54,7 +54,7 @@ export function CaseTool() {
   )
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       <Field label="原文">
         <Textarea
           value={input}

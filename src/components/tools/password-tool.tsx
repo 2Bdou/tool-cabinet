@@ -55,7 +55,7 @@ export function PasswordTool() {
   const output = passwords.join("\n")
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="长度" hint="4–64">
           <Input

@@ -53,7 +53,7 @@ export function JwtTool() {
   }, [token])
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       <Field label="Token" hint="只解码，不校验签名">
         <Textarea
           value={token}

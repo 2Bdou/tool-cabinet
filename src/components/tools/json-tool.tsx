@@ -33,12 +33,12 @@ export function JsonTool() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       <Field label="JSON" hint={result.ok ? "语法正确" : "有错误"}>
         <Textarea
           value={input}
           onChange={(event) => setInput(event.target.value)}
-          className="min-h-48 font-mono"
+          className="min-h-36 font-mono"
           aria-invalid={!result.ok}
         />
       </Field>

@@ -44,7 +44,7 @@ export function HashTool() {
   const shown = hashedFor === input ? result : empty
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       <Field label="原文" hint="UTF-8 字节">
         <Textarea
           value={input}

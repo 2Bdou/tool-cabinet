@@ -37,7 +37,7 @@ export function HtmlTool() {
   )
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
         <ToggleChip
           pressed={mode === "encode"}
@@ -56,7 +56,7 @@ export function HtmlTool() {
         <Textarea
           value={input}
           onChange={(event) => setInput(event.target.value)}
-          className="min-h-36 font-mono"
+          className="min-h-28 font-mono"
         />
       </Field>
       <div className="flex justify-end">

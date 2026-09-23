@@ -24,7 +24,7 @@ export function CounterTool() {
   }, [text])
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       <StatGrid
         items={[
           { label: "字符", value: String(stats.chars) },
@@ -40,7 +40,7 @@ export function CounterTool() {
           value={text}
           onChange={(event) => setText(event.target.value)}
           placeholder="粘贴文章、文案或代码"
-          className="min-h-56"
+          className="min-h-40"
         />
       </Field>
     </div>

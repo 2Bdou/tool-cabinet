@@ -13,9 +13,9 @@ export function Field({
   className?: string
 }) {
   return (
-    <div className={cn("flex flex-col gap-2", className)}>
+    <div className={cn("flex flex-col gap-1.5", className)}>
       <div className="flex items-baseline justify-between gap-3">
-        <span className="text-sm font-medium text-foreground">{label}</span>
+        <span className="text-xs font-medium text-foreground">{label}</span>
         {hint ? (
           <span className="text-xs text-muted-foreground">{hint}</span>
         ) : null}
@@ -37,7 +37,7 @@ export function ResultBlock({
   return (
     <pre
       className={cn(
-        "min-h-28 overflow-x-auto rounded-xl border border-white/12 bg-black/25 px-3.5 py-3 font-mono text-[13px] leading-6 whitespace-pre-wrap break-all text-foreground/95",
+        "min-h-20 overflow-x-auto rounded-lg border border-white/10 bg-black/25 px-3 py-2 font-mono text-[13px] leading-5 whitespace-pre-wrap break-all text-foreground/95",
         className
       )}
     >
@@ -66,8 +66,8 @@ export function ToggleChip({
       onClick={() => onPressedChange(!pressed)}
       className={
         pressed
-          ? "h-8 rounded-lg border border-[rgba(122,162,255,0.45)] bg-[rgba(122,162,255,0.16)] px-3 text-sm text-[#e8ecf7]"
-          : "h-8 rounded-lg border border-white/12 bg-white/4 px-3 text-sm text-[#9aa6c3] hover:border-white/20 hover:text-[#e8ecf7]"
+          ? "h-7 rounded-md border border-[rgba(122,162,255,0.4)] bg-[rgba(122,162,255,0.16)] px-2.5 text-xs text-[#e8ecf7]"
+          : "h-7 rounded-md border border-white/10 bg-white/4 px-2.5 text-xs text-[#9aa6c3] hover:border-white/20 hover:text-[#e8ecf7]"
       }
     >
       {children}
@@ -85,7 +85,7 @@ export function StatGrid({
       {items.map((item) => (
         <div
           key={item.label}
-          className="rounded-xl border border-white/12 bg-white/4 px-3 py-3"
+          className="rounded-lg border border-white/10 bg-white/4 px-2.5 py-2"
         >
           <dt className="text-xs text-muted-foreground">{item.label}</dt>
           <dd className="mt-1 font-mono text-lg font-semibold tracking-tight">

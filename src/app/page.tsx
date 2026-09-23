@@ -1,13 +1,14 @@
 import { HomeGallery } from "@/components/home-gallery"
+import { PageShell } from "@/components/page-shell"
 import { SiteFooter, SiteHeader } from "@/components/site-chrome"
 
 export default function Home() {
   return (
     <>
-      <main className="mx-auto w-[min(1080px,calc(100%-2rem))] flex-1 py-14">
+      <PageShell>
         <SiteHeader />
         <HomeGallery />
-      </main>
+      </PageShell>
       <SiteFooter />
     </>
   )

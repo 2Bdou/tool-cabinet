@@ -68,7 +68,7 @@ export function ColorTool() {
   const hslValue = `hsl(${hsl.h} ${hsl.s}% ${hsl.l}%)`
 
   return (
-    <div className="grid gap-6 sm:grid-cols-[180px_1fr]">
+    <div className="grid gap-4 sm:grid-cols-[140px_1fr]">
       <div className="flex flex-col gap-3">
         <div
           className="aspect-square rounded-2xl border border-white/12 shadow-[0_18px_50px_rgba(0,0,0,0.35)]"

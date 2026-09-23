@@ -33,7 +33,7 @@ export function UuidTool() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       <div className="grid gap-4 sm:grid-cols-3">
         <Field label="生成数量" hint="最多 100">
           <Input

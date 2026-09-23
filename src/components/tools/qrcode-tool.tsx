@@ -21,14 +21,14 @@ export function QrcodeTool() {
   }, [text])
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
+    <div className="grid gap-4 lg:grid-cols-[1fr_240px]">
       <div className="flex flex-col gap-4">
         <Field label="文本或链接" hint="实时生成">
           <Textarea
             value={text}
             onChange={(event) => setText(event.target.value)}
             placeholder="输入网址、名片信息或任意文本"
-            className="min-h-40"
+            className="min-h-32"
           />
         </Field>
         {error ? <p className="text-sm text-[#ff8f6b]">{error}</p> : null}
@@ -42,13 +42,13 @@ export function QrcodeTool() {
           <CopyButton value={text.trim()} label="复制原文" />
         </div>
       </div>
-      <div className="flex flex-col items-center justify-center rounded-2xl border border-white/12 bg-white/4 p-5">
+      <div className="flex flex-col items-center justify-center rounded-xl border border-white/10 bg-white/4 p-3">
         {dataUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={dataUrl}
             alt="生成的二维码"
-            className="size-[220px] rounded-xl bg-white p-2"
+            className="size-[180px] rounded-lg bg-white p-1.5"
           />
         ) : (
           <p className="text-sm text-muted-foreground">输入内容后显示二维码</p>

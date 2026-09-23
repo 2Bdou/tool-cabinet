@@ -37,7 +37,7 @@ export function ToolBody({ slug }: { slug: string }) {
   const Component = registry[slug]
   if (!Component) return null
   return (
-    <div className="rounded-[18px] border border-white/12 bg-white/6 p-4 shadow-[0_18px_50px_rgba(0,0,0,0.35)] backdrop-blur-[8px] sm:p-6">
+    <div className="rounded-[14px] border border-white/10 bg-white/5 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-[8px] sm:p-4">
       <Component />
     </div>
   )

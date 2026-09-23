@@ -52,7 +52,7 @@ export function Base64Tool() {
   }, [input, mode, urlSafe])
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
         <ToggleChip
           pressed={mode === "encode"}
@@ -80,7 +80,7 @@ export function Base64Tool() {
           placeholder={
             mode === "encode" ? "输入要编码的文本" : "输入要解码的 Base64"
           }
-          className="min-h-36"
+          className="min-h-28"
         />
       </Field>
       {error ? <p className="text-sm text-[#ff8f6b]">{error}</p> : null}

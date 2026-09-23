@@ -37,7 +37,7 @@ export function UrlTool() {
   const query = parseQuery(input)
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
         <ToggleChip
           pressed={mode === "encode"}

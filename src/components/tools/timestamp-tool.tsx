@@ -62,7 +62,7 @@ export function TimestampTool() {
   const source = parsed ?? now
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       <StatGrid
         items={[
           { label: "当前秒", value: String(Math.floor(now.getTime() / 1000)) },
