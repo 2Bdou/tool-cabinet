@@ -1,10 +1,6 @@
 import { McpError, toJsonRpcErrorResponse } from "../errors"
 import type { McpServer } from "../server"
-import {
-  SUPPORTED_PROTOCOL_VERSIONS,
-  isRecord,
-  isSupportedProtocolVersion,
-} from "../types"
+import { SUPPORTED_PROTOCOL_VERSIONS, isRecord, isSupportedProtocolVersion } from "../types"
 import type {
   JsonRpcResponse,
   McpProtocolVersion,
@@ -60,11 +56,7 @@ function responseHeaders(
   return { headers, originAllowed }
 }
 
-function jsonResponse(
-  payload: JsonRpcResponse,
-  status: number,
-  headers: Headers,
-): Response {
+function jsonResponse(payload: JsonRpcResponse, status: number, headers: Headers): Response {
   headers.set("Content-Type", "application/json; charset=utf-8")
   return new Response(JSON.stringify(payload), { status, headers })
 }
@@ -82,6 +74,7 @@ function isJsonContentType(value: string): boolean {
   const mediaType = value.split(";", 1)[0]?.trim().toLowerCase()
   return (
     mediaType === "application/json" ||
+    mediaType === "application/x-www-form-urlencoded" || // Compatibility with curl -d; the body is still JSON.parse'd.
     (mediaType?.startsWith("application/") === true && mediaType.endsWith("+json"))
   )
 }
@@ -129,7 +122,10 @@ async function readBody(request: Request, maxBodyBytes: number): Promise<string>
   return new TextDecoder("utf-8", { fatal: true }).decode(bytes)
 }
 
-function requestContext(request: Request, options: McpFetchHandlerOptions): TransportRequestContext {
+function requestContext(
+  request: Request,
+  options: McpFetchHandlerOptions,
+): TransportRequestContext {
   const forwarded = request.headers.get("x-forwarded-for")?.split(",", 1)[0]?.trim()
   const ip =
     options.getClientIp?.(request) ??
@@ -164,12 +160,7 @@ export function createMcpFetchHandler(
   return async (request: Request): Promise<Response> => {
     const { headers, originAllowed } = responseHeaders(request, options)
     if (!originAllowed) {
-      return errorResponse(
-        null,
-        McpError.invalidRequest("Origin is not allowed"),
-        403,
-        headers,
-      )
+      return errorResponse(null, McpError.invalidRequest("Origin is not allowed"), 403, headers)
     }
 
     if (request.method === "OPTIONS") {
@@ -178,12 +169,7 @@ export function createMcpFetchHandler(
 
     if (request.method !== "POST") {
       headers.set("Allow", "POST, OPTIONS")
-      return errorResponse(
-        null,
-        McpError.invalidRequest("Only POST is supported"),
-        405,
-        headers,
-      )
+      return errorResponse(null, McpError.invalidRequest("Only POST is supported"), 405, headers)
     }
 
     const contentType = request.headers.get("content-type")
@@ -229,7 +215,10 @@ export function createMcpFetchHandler(
 
     if (response === null) return new Response(null, { status: 202, headers })
 
-    const version = negotiatedResponseVersion(response, headers.get("MCP-Protocol-Version") ?? LATEST_PROTOCOL_VERSION)
+    const version = negotiatedResponseVersion(
+      response,
+      headers.get("MCP-Protocol-Version") ?? LATEST_PROTOCOL_VERSION,
+    )
     headers.set("MCP-Protocol-Version", version)
 
     const acceptsSse = request.headers
@@ -247,3 +236,6 @@ export function createMcpFetchHandler(
     return jsonResponse(response, 200, headers)
   }
 }
+
+// Wrangler uses this module as its entry point; the fetch-handler exports remain reusable in tests.
+export { default } from "../cf-handler"

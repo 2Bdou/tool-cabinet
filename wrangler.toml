@@ -1,0 +1,27 @@
+name = "tool-cabinet-mcp"
+main = "src/mcp/transports/http.ts"
+compatibility_date = "2026-09-18"
+
+kv_namespaces = [
+  { binding = "KV", id = "REPLACE_WITH_KV_NAMESPACE_ID" }
+]
+
+# Optional D1 audit persistence. scripts/deploy-cf.ts removes this line when no database id is supplied.
+d1_databases = [
+  { binding = "D1", database_name = "tool-cabinet-mcp", database_id = "REPLACE_WITH_D1_DATABASE_ID" }
+]
+
+[vars]
+RATE_LIMIT_PER_MINUTE = "60"
+MCP_ALLOWED_ORIGINS = "*"
+MCP_ALLOW_ANONYMOUS = "false"
+KV_RATE_LIMIT_FAIL_CLOSED = "true"
+
+[observability]
+enabled = true
+
+# Required secrets (never commit values):
+# npx wrangler secret put API_KEYS_JSON
+# Optional Redis secrets:
+# npx wrangler secret put UPSTASH_REDIS_REST_URL
+# npx wrangler secret put UPSTASH_REDIS_REST_TOKEN
