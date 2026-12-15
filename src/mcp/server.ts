@@ -29,6 +29,21 @@ import type {
 } from "./types"
 
 const LATEST_PROTOCOL_VERSION: McpProtocolVersion = SUPPORTED_PROTOCOL_VERSIONS[0]
+const KNOWN_METHODS = new Set([
+  "initialize",
+  "ping",
+  "tools/list",
+  "tools/call",
+  "resources/list",
+  "resources/read",
+  "prompts/list",
+  "prompts/get",
+  "notifications/initialized",
+])
+
+function metricMethod(method: string): string {
+  return KNOWN_METHODS.has(method) ? method : "unknown"
+}
 
 export class McpServer {
   private readonly registry: ToolRegistry
@@ -59,8 +74,9 @@ export class McpServer {
     message: unknown,
     context: TransportRequestContext = {},
   ): Promise<JsonRpcResponse | null> {
-    const method =
+    const requestedMethod =
       isRecord(message) && typeof message.method === "string" ? message.method : "unknown"
+    const method = metricMethod(requestedMethod)
     const operation = () => this.handleMessageInternal(message, context)
     return this.telemetry
       ? this.telemetry.trace(`mcp.${method}`, { "mcp.method": method }, operation)
@@ -91,7 +107,7 @@ export class McpServer {
       return { jsonrpc: "2.0", id: message.id, result }
     } catch (error) {
       const converted = toMcpError(error)
-      this.metrics?.recordError(converted.code, message.method)
+      this.metrics?.recordError(converted.code, metricMethod(message.method))
       if (converted.code === -32005) this.metrics?.recordRateLimited()
       return toJsonRpcErrorResponse(message.id, converted)
     }
@@ -159,6 +175,7 @@ export class McpServer {
     }
 
     const name = params.name
+    const knownTool = this.registry.get(name) !== undefined
     const args = params.arguments === undefined ? {} : params.arguments
     const started = this.now()
     const paramsHash = await hashToolParams(args)
@@ -183,7 +200,7 @@ export class McpServer {
       throw converted
     } finally {
       const durationMs = Math.max(0, this.now() - started)
-      this.metrics?.recordToolCall(name, durationMs, success)
+      if (knownTool) this.metrics?.recordToolCall(name, durationMs, success)
       if (this.auditSink) {
         await writeAuditSafely(
           this.auditSink,
