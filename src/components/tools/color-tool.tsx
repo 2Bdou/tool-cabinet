@@ -4,59 +4,7 @@ import { useMemo, useState } from "react"
 import { Input } from "@/components/ui/input"
 import { CopyButton } from "@/components/copy-button"
 import { Field } from "@/components/tool-kit"
-
-function clamp(n: number) {
-  return Math.min(255, Math.max(0, Math.round(n)))
-}
-
-function hexToRgb(hex: string) {
-  const raw = hex.replace("#", "")
-  const full =
-    raw.length === 3
-      ? raw
-          .split("")
-          .map((ch) => ch + ch)
-          .join("")
-      : raw
-  if (!/^[0-9a-fA-F]{6}$/.test(full)) return null
-  return {
-    r: parseInt(full.slice(0, 2), 16),
-    g: parseInt(full.slice(2, 4), 16),
-    b: parseInt(full.slice(4, 6), 16),
-  }
-}
-
-function rgbToHex(r: number, g: number, b: number) {
-  return (
-    "#" +
-    [r, g, b]
-      .map((n) => clamp(n).toString(16).padStart(2, "0"))
-      .join("")
-  )
-}
-
-function rgbToHsl(r: number, g: number, b: number) {
-  const rn = r / 255
-  const gn = g / 255
-  const bn = b / 255
-  const max = Math.max(rn, gn, bn)
-  const min = Math.min(rn, gn, bn)
-  const l = (max + min) / 2
-  if (max === min) {
-    return { h: 0, s: 0, l: Math.round(l * 100) }
-  }
-  const d = max - min
-  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
-  let h = 0
-  if (max === rn) h = (gn - bn) / d + (gn < bn ? 6 : 0)
-  else if (max === gn) h = (bn - rn) / d + 2
-  else h = (rn - gn) / d + 4
-  return {
-    h: Math.round(h * 60),
-    s: Math.round(s * 100),
-    l: Math.round(l * 100),
-  }
-}
+import { hexToRgb, rgbToHex, rgbToHsl } from "@/lib/color"
 
 export function ColorTool() {
   const [hex, setHex] = useState("#7aa2ff")

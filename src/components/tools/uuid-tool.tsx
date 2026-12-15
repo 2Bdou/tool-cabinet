@@ -5,15 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { CopyButton } from "@/components/copy-button"
 import { ActionRow, Field, ResultBlock, ToggleChip } from "@/components/tool-kit"
-
-function makeUuid() {
-  return crypto.randomUUID()
-}
-
-function formatUuid(value: string, uppercase: boolean, hyphens: boolean) {
-  const next = hyphens ? value : value.replaceAll("-", "")
-  return uppercase ? next.toUpperCase() : next
-}
+import { formatUuid, makeUuid } from "@/lib/uuid"
 
 export function UuidTool() {
   const [count, setCount] = useState(1)

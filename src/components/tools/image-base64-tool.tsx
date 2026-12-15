@@ -28,7 +28,7 @@ export function ImageBase64Tool() {
     reader.readAsDataURL(file)
   }
 
-  const raw = dataUrl.includes(",") ? dataUrl.split(",")[1] : dataUrl
+  const raw = dataUrl.includes(",") ? dataUrl.split(",")[1] ?? dataUrl : dataUrl
 
   return (
     <div className="flex flex-col gap-3">

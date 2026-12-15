@@ -4,35 +4,14 @@ import { useMemo, useState } from "react"
 import { Textarea } from "@/components/ui/textarea"
 import { CopyButton } from "@/components/copy-button"
 import { Field, ResultBlock, ToggleChip } from "@/components/tool-kit"
-
-const MAP: Record<string, string> = {
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-  "'": "&#39;",
-}
-
-function encode(text: string) {
-  return text.replace(/[&<>"']/g, (ch) => MAP[ch])
-}
-
-function decode(text: string) {
-  return text
-    .replaceAll("&lt;", "<")
-    .replaceAll("&gt;", ">")
-    .replaceAll("&quot;", '"')
-    .replaceAll("&#39;", "'")
-    .replaceAll("&apos;", "'")
-    .replaceAll("&amp;", "&")
-}
+import { decodeHtml, encodeHtml } from "@/lib/html"
 
 export function HtmlTool() {
   const [mode, setMode] = useState<"encode" | "decode">("encode")
   const [input, setInput] = useState('<div class="box">工坊 & 工具</div>')
 
   const output = useMemo(
-    () => (mode === "encode" ? encode(input) : decode(input)),
+    () => (mode === "encode" ? encodeHtml(input) : decodeHtml(input)),
     [input, mode]
   )
 

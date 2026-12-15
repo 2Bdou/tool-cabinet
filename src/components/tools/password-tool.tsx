@@ -5,22 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { CopyButton } from "@/components/copy-button"
 import { ActionRow, Field, ResultBlock, ToggleChip } from "@/components/tool-kit"
-
-const SETS = {
-  lower: "abcdefghijklmnopqrstuvwxyz",
-  upper: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
-  number: "0123456789",
-  symbol: "!@#$%^&*()-_=+[]{};:,.?/",
-}
-
-const AMBIGUOUS = new Set("O0oIl1|`'\"".split(""))
-
-function randomChars(charset: string, length: number) {
-  if (!charset) return ""
-  const bytes = new Uint32Array(length)
-  crypto.getRandomValues(bytes)
-  return Array.from(bytes, (n) => charset[n % charset.length]).join("")
-}
+import { AMBIGUOUS, randomChars, SETS } from "@/lib/password"
 
 export function PasswordTool() {
   const [length, setLength] = useState(16)

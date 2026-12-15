@@ -1,4 +1,11 @@
-import { md5 } from "@/lib/md5"
+import { md5 } from "./md5"
+
+const algorithms = {
+  sha1: "SHA-1",
+  sha256: "SHA-256",
+  sha384: "SHA-384",
+  sha512: "SHA-512",
+} as const
 
 async function digest(algorithm: string, message: string) {
   const data = new TextEncoder().encode(message)
@@ -16,16 +23,25 @@ export type HashResult = {
   sha512: string
 }
 
+export async function hashText(
+  message: string,
+  algorithm: "md5" | "sha1" | "sha256" | "sha384" | "sha512"
+): Promise<string> {
+  if (algorithm === "md5") return md5(message)
+  return digest(algorithms[algorithm], message)
+}
+
 export async function hashAll(message: string): Promise<HashResult> {
-  const [sha1, sha256, sha384, sha512] = await Promise.all([
-    digest("SHA-1", message),
-    digest("SHA-256", message),
-    digest("SHA-384", message),
-    digest("SHA-512", message),
+  const [md5Hash, sha1, sha256, sha384, sha512] = await Promise.all([
+    hashText(message, "md5"),
+    hashText(message, "sha1"),
+    hashText(message, "sha256"),
+    hashText(message, "sha384"),
+    hashText(message, "sha512"),
   ])
 
   return {
-    md5: md5(message),
+    md5: md5Hash,
     sha1,
     sha256,
     sha384,

@@ -4,25 +4,7 @@ import { useMemo, useState } from "react"
 import { Textarea } from "@/components/ui/textarea"
 import { CopyButton } from "@/components/copy-button"
 import { Field, ResultBlock } from "@/components/tool-kit"
-
-function decodeSegment(segment: string) {
-  const normalized = segment.replaceAll("-", "+").replaceAll("_", "/")
-  const pad =
-    normalized.length % 4 === 0
-      ? ""
-      : "=".repeat(4 - (normalized.length % 4))
-  const binary = atob(normalized + pad)
-  const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0))
-  return new TextDecoder().decode(bytes)
-}
-
-function pretty(json: string) {
-  try {
-    return JSON.stringify(JSON.parse(json), null, 2)
-  } catch {
-    return json
-  }
-}
+import { decodeSegment, pretty } from "@/lib/jwt"
 
 export function JwtTool() {
   const [token, setToken] = useState("")
@@ -35,8 +17,8 @@ export function JwtTool() {
       return { error: "JWT 至少包含 Header 和 Payload 两段。" }
     }
     try {
-      const header = pretty(decodeSegment(parts[0]))
-      const payload = pretty(decodeSegment(parts[1]))
+      const header = pretty(decodeSegment(parts[0] ?? ""))
+      const payload = pretty(decodeSegment(parts[1] ?? ""))
       let exp = ""
       try {
         const data = JSON.parse(payload) as { exp?: number; iat?: number }

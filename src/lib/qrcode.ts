@@ -1,14 +1,24 @@
-import { renderSVG } from "uqr"
+import { encode, renderSVG } from "uqr"
+import { encodeQrPng } from "./png"
 
-export function qrSvgDataUrl(text: string) {
-  const svg = renderSVG(text, {
-    border: 2,
+export function qrSvg(text: string, size = 320, margin = 2): string {
+  return renderSVG(text, {
+    border: margin,
     ecc: "M",
-    pixelSize: 8,
+    pixelSize: Math.max(1, Math.round(size / 33)),
     whiteColor: "#ffffff",
     blackColor: "#0b1020",
   })
+}
+
+export function qrSvgDataUrl(text: string) {
+  const svg = qrSvg(text, 264, 2)
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+}
+
+export function qrPngBase64(text: string, size = 320, margin = 2): string {
+  const matrix = encode(text, { border: margin, ecc: "M" })
+  return encodeQrPng(matrix.data, size)
 }
 
 export function downloadQrPng(dataUrl: string, filename = "qrcode.png") {

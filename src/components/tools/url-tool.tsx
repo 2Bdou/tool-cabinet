@@ -4,29 +4,17 @@ import { useMemo, useState } from "react"
 import { Textarea } from "@/components/ui/textarea"
 import { CopyButton } from "@/components/copy-button"
 import { Field, ResultBlock, ToggleChip } from "@/components/tool-kit"
-
-function parseQuery(input: string) {
-  try {
-    const url = input.includes("://")
-      ? new URL(input)
-      : new URL(input, "https://example.invalid")
-    const params = [...url.searchParams.entries()]
-    if (params.length === 0) return ""
-    return params.map(([key, value]) => `${key} = ${value}`).join("\n")
-  } catch {
-    return ""
-  }
-}
+import { decodeUrl, encodeUrl, parseQuery } from "@/lib/url"
 
 export function UrlTool() {
   const [mode, setMode] = useState<"encode" | "decode">("encode")
   const [input, setInput] = useState("https://example.com/search?q=工坊")
 
-  const encoded = useMemo(() => encodeURIComponent(input), [input])
+  const encoded = useMemo(() => encodeUrl(input), [input])
 
   const decoded = useMemo(() => {
     try {
-      return { text: decodeURIComponent(input.replaceAll("+", " ")), error: "" }
+      return { text: decodeUrl(input), error: "" }
     } catch {
       return { text: "", error: "不是合法的百分号编码。" }
     }

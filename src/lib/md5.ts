@@ -70,7 +70,7 @@ export function md5(message: string): string {
       const temp = D
       D = C
       C = B
-      B = add(B, rotateLeft(add(add(A, F), add(K[i], M[g])), S[i]))
+      B = add(B, rotateLeft(add(add(A, F), add(K[i] ?? 0, M[g] ?? 0)), S[i] ?? 0))
       A = temp
     }
 

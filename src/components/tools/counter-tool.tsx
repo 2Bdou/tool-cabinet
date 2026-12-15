@@ -3,25 +3,12 @@
 import { useMemo, useState } from "react"
 import { Textarea } from "@/components/ui/textarea"
 import { Field, StatGrid } from "@/components/tool-kit"
-
-function countWords(text: string) {
-  const latin = text.match(/[A-Za-z0-9]+(?:['-][A-Za-z0-9]+)*/g)?.length ?? 0
-  const cjk = text.match(/[\u3400-\u9fff]/g)?.length ?? 0
-  return latin + cjk
-}
+import { countText } from "@/lib/counter"
 
 export function CounterTool() {
   const [text, setText] = useState("")
 
-  const stats = useMemo(() => {
-    const chars = [...text].length
-    const charsNoSpace = [...text.replace(/\s/g, "")].length
-    const lines = text ? text.split(/\n/).length : 0
-    const words = countWords(text)
-    const bytes = new TextEncoder().encode(text).length
-    const readMin = Math.max(1, Math.ceil(words / 400))
-    return { chars, charsNoSpace, lines, words, bytes, readMin }
-  }, [text])
+  const stats = useMemo(() => countText(text), [text])
 
   return (
     <div className="flex flex-col gap-3">

@@ -5,48 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { CopyButton } from "@/components/copy-button"
 import { Field, StatGrid } from "@/components/tool-kit"
-
-function pad(n: number) {
-  return String(n).padStart(2, "0")
-}
-
-function formatLocal(date: Date) {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
-}
-
-function relative(from: Date, to: Date) {
-  const diff = Math.round((to.getTime() - from.getTime()) / 1000)
-  const abs = Math.abs(diff)
-  const future = diff < 0
-  const units: [number, string][] = [
-    [31536000, "年"],
-    [2592000, "个月"],
-    [86400, "天"],
-    [3600, "小时"],
-    [60, "分钟"],
-    [1, "秒"],
-  ]
-  for (const [seconds, label] of units) {
-    if (abs >= seconds) {
-      const value = Math.floor(abs / seconds)
-      return future ? `${value} ${label}后` : `${value} ${label}前`
-    }
-  }
-  return "现在"
-}
-
-function parseInput(raw: string) {
-  const value = raw.trim()
-  if (!value) return null
-  if (/^-?\d+$/.test(value)) {
-    const num = Number(value)
-    const ms = Math.abs(num) < 1e12 ? num * 1000 : num
-    const date = new Date(ms)
-    return Number.isNaN(date.getTime()) ? null : date
-  }
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? null : date
-}
+import { formatLocal, parseInput, relative } from "@/lib/timestamp"
 
 export function TimestampTool() {
   const [now, setNow] = useState(() => new Date())
