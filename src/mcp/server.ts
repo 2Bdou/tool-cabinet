@@ -4,6 +4,8 @@ import { ApiKeyAuthenticator, requireScope } from "./auth"
 import type { Authenticator } from "./auth"
 import { McpError, toJsonRpcErrorResponse, toMcpError } from "./errors"
 import type { RateLimitChecker } from "./rate-limit"
+import type { McpMetrics } from "./metrics"
+import type { McpTelemetry } from "./telemetry"
 import { ToolRegistry } from "./registry"
 import {
   SUPPORTED_PROTOCOL_VERSIONS,
@@ -34,6 +36,8 @@ export class McpServer {
   private readonly authenticator: Authenticator
   private readonly rateLimiter?: RateLimitChecker
   private readonly auditSink?: AuditSink
+  private readonly metrics?: McpMetrics
+  private readonly telemetry?: McpTelemetry
   private readonly instructions?: string
   private readonly now: () => number
   private readonly onAuditError?: AuditErrorReporter
@@ -44,6 +48,8 @@ export class McpServer {
     this.authenticator = options.authenticator ?? new ApiKeyAuthenticator()
     this.rateLimiter = options.rateLimiter
     this.auditSink = options.auditSink
+    this.metrics = options.metrics
+    this.telemetry = options.telemetry
     this.instructions = options.instructions
     this.now = options.now ?? Date.now
     this.onAuditError = options.onAuditError
@@ -52,6 +58,18 @@ export class McpServer {
   async handleMessage(
     message: unknown,
     context: TransportRequestContext = {},
+  ): Promise<JsonRpcResponse | null> {
+    const method =
+      isRecord(message) && typeof message.method === "string" ? message.method : "unknown"
+    const operation = () => this.handleMessageInternal(message, context)
+    return this.telemetry
+      ? this.telemetry.trace(`mcp.${method}`, { "mcp.method": method }, operation)
+      : operation()
+  }
+
+  private async handleMessageInternal(
+    message: unknown,
+    context: TransportRequestContext,
   ): Promise<JsonRpcResponse | null> {
     if (Array.isArray(message)) {
       return toJsonRpcErrorResponse(
@@ -63,33 +81,23 @@ export class McpServer {
     if (isJsonRpcNotification(message)) return null
 
     if (!isJsonRpcRequest(message)) {
-      return toJsonRpcErrorResponse(
-        responseId(message),
-        McpError.invalidRequest(),
-      )
+      return toJsonRpcErrorResponse(responseId(message), McpError.invalidRequest())
     }
 
     try {
       const requestContext = await this.authenticator.authenticate(context)
-      if (this.rateLimiter) {
-        await this.rateLimiter.check(requestContext.keyId ?? "anonymous")
-      }
-
+      if (this.rateLimiter) await this.rateLimiter.check(requestContext.keyId ?? "anonymous")
       const result = await this.dispatch(message, requestContext)
-      return {
-        jsonrpc: "2.0",
-        id: message.id,
-        result,
-      }
+      return { jsonrpc: "2.0", id: message.id, result }
     } catch (error) {
-      return toJsonRpcErrorResponse(message.id, toMcpError(error))
+      const converted = toMcpError(error)
+      this.metrics?.recordError(converted.code, message.method)
+      if (converted.code === -32005) this.metrics?.recordRateLimited()
+      return toJsonRpcErrorResponse(message.id, converted)
     }
   }
 
-  private async dispatch(
-    request: JsonRpcRequest,
-    context: RequestContext,
-  ): Promise<unknown> {
+  private async dispatch(request: JsonRpcRequest, context: RequestContext): Promise<unknown> {
     switch (request.method) {
       case "initialize":
         return this.initialize(request.params)
@@ -141,16 +149,11 @@ export class McpServer {
         prompts: { listChanged: false },
       },
       serverInfo: { ...this.serverInfo },
-      ...(this.instructions === undefined
-        ? {}
-        : { instructions: this.instructions }),
+      ...(this.instructions === undefined ? {} : { instructions: this.instructions }),
     }
   }
 
-  private async callTool(
-    params: unknown,
-    context: RequestContext,
-  ): Promise<McpCallToolResult> {
+  private async callTool(params: unknown, context: RequestContext): Promise<McpCallToolResult> {
     if (!isRecord(params) || typeof params.name !== "string" || !params.name) {
       throw McpError.invalidParams("tools/call requires a tool name")
     }
@@ -179,6 +182,8 @@ export class McpServer {
       errorCode = converted.code
       throw converted
     } finally {
+      const durationMs = Math.max(0, this.now() - started)
+      this.metrics?.recordToolCall(name, durationMs, success)
       if (this.auditSink) {
         await writeAuditSafely(
           this.auditSink,
@@ -189,7 +194,7 @@ export class McpServer {
             userAgent: context.userAgent,
             tool: name,
             paramsHash,
-            durationMs: Math.max(0, this.now() - started),
+            durationMs,
             success,
             ...(errorCode === undefined ? {} : { errorCode }),
           },
@@ -199,20 +204,14 @@ export class McpServer {
     }
   }
 
-  private async readResource(
-    params: unknown,
-    context: RequestContext,
-  ): Promise<unknown> {
+  private async readResource(params: unknown, context: RequestContext): Promise<unknown> {
     if (!isRecord(params) || typeof params.uri !== "string" || !params.uri) {
       throw McpError.invalidParams("resources/read requires a URI")
     }
     return this.registry.readResource(params.uri, context)
   }
 
-  private async getPrompt(
-    params: unknown,
-    context: RequestContext,
-  ): Promise<unknown> {
+  private async getPrompt(params: unknown, context: RequestContext): Promise<unknown> {
     if (!isRecord(params) || typeof params.name !== "string" || !params.name) {
       throw McpError.invalidParams("prompts/get requires a prompt name")
     }

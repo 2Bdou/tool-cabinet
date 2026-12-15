@@ -2,12 +2,10 @@ import type { AuditSink } from "./audit"
 import type { Authenticator } from "./auth"
 import type { RateLimitChecker } from "./rate-limit"
 import type { ToolRegistry } from "./registry"
+import type { McpMetrics } from "./metrics"
+import type { McpTelemetry } from "./telemetry"
 
-export const SUPPORTED_PROTOCOL_VERSIONS = [
-  "2025-06-18",
-  "2025-03-26",
-  "2024-11-05",
-] as const
+export const SUPPORTED_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const
 
 export type McpProtocolVersion = (typeof SUPPORTED_PROTOCOL_VERSIONS)[number]
 export type AuthScope = "tools:read" | "tools:call" | "admin"
@@ -226,6 +224,8 @@ export type ServerOptions = {
   authenticator?: Authenticator
   rateLimiter?: RateLimitChecker
   auditSink?: AuditSink
+  metrics?: McpMetrics
+  telemetry?: McpTelemetry
   instructions?: string
   now?: () => number
   onAuditError?: (error: unknown) => void
@@ -288,11 +288,8 @@ export function isJsonRpcResponse(value: unknown): value is JsonRpcResponse {
   )
 }
 
-export function isSupportedProtocolVersion(
-  value: unknown,
-): value is McpProtocolVersion {
+export function isSupportedProtocolVersion(value: unknown): value is McpProtocolVersion {
   return (
-    typeof value === "string" &&
-    (SUPPORTED_PROTOCOL_VERSIONS as readonly string[]).includes(value)
+    typeof value === "string" && (SUPPORTED_PROTOCOL_VERSIONS as readonly string[]).includes(value)
   )
 }

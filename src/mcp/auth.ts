@@ -14,6 +14,15 @@ export type ApiKeyDefinition = {
   scopes: readonly AuthScope[]
 }
 
+/** Persistent key records contain only a SHA-256 hash, never the plaintext secret. */
+export type HashedApiKeyDefinition = {
+  id: string
+  keyHash: string
+  scopes: readonly AuthScope[]
+}
+
+type AnyApiKeyDefinition = ApiKeyDefinition | HashedApiKeyDefinition
+
 export interface Authenticator {
   authenticate(context?: TransportRequestContext): Promise<RequestContext>
 }
@@ -68,6 +77,37 @@ function normalizeDefinitions(value: unknown): ApiKeyDefinition[] {
   })
 }
 
+function normalizeHashedDefinitions(value: readonly AnyApiKeyDefinition[]): AnyApiKeyDefinition[] {
+  const ids = new Set<string>()
+  const secrets = new Set<string>()
+  return value.map((entry, index) => {
+    const secret = "key" in entry ? entry.key : entry.keyHash
+    if ("key" in entry) normalizeDefinitions([entry])
+    else if (
+      !/^[a-f0-9]{64}$/.test(entry.keyHash) ||
+      !entry.id.trim() ||
+      entry.scopes.length === 0
+    ) {
+      throw new Error(`API key record ${index} is invalid`)
+    }
+    if (ids.has(entry.id) || secrets.has(secret)) {
+      throw new Error("API key records contain a duplicate id or secret")
+    }
+    ids.add(entry.id)
+    secrets.add(secret)
+    if ("key" in entry) return { id: entry.id, key: entry.key, scopes: entry.scopes.map(readScope) }
+    return { id: entry.id, keyHash: entry.keyHash, scopes: entry.scopes.map(readScope) }
+  })
+}
+
+function hashFromHex(value: string): Uint8Array {
+  const bytes = new Uint8Array(value.length / 2)
+  for (let index = 0; index < bytes.length; index += 1) {
+    bytes[index] = Number.parseInt(value.slice(index * 2, index * 2 + 2), 16)
+  }
+  return bytes
+}
+
 export function parseApiKeysJson(value: string | undefined): ApiKeyDefinition[] {
   if (value === undefined || value.trim() === "") return []
 
@@ -105,11 +145,16 @@ export function requireScope(context: RequestContext, scope: AuthScope): void {
 }
 
 export class ApiKeyAuthenticator implements Authenticator {
-  private readonly definitions: ApiKeyDefinition[]
+  private readonly definitions: AnyApiKeyDefinition[]
+  private readonly allowAnonymous: boolean
 
-  constructor(keys: readonly ApiKeyDefinition[] | string = []) {
+  constructor(
+    keys: readonly AnyApiKeyDefinition[] | string = [],
+    options: { allowAnonymous?: boolean } = {},
+  ) {
     this.definitions =
-      typeof keys === "string" ? parseApiKeysJson(keys) : normalizeDefinitions(keys)
+      typeof keys === "string" ? parseApiKeysJson(keys) : normalizeHashedDefinitions(keys)
+    this.allowAnonymous = options.allowAnonymous ?? true
   }
 
   static fromEnv(env: { API_KEYS_JSON?: string | undefined }): ApiKeyAuthenticator {
@@ -122,7 +167,7 @@ export class ApiKeyAuthenticator implements Authenticator {
     const presentedKey = headers.get("x-api-key")?.trim() || null
     headers.delete("x-api-key")
 
-    if (this.definitions.length === 0) {
+    if (this.definitions.length === 0 && this.allowAnonymous) {
       return {
         keyId: null,
         scopes: new Set(ALL_SCOPES),
@@ -136,10 +181,11 @@ export class ApiKeyAuthenticator implements Authenticator {
     if (!presentedKey) throw McpError.authentication()
 
     const presentedHash = await sha256(presentedKey)
-    let matched: ApiKeyDefinition | undefined
+    let matched: AnyApiKeyDefinition | undefined
 
     for (const definition of this.definitions) {
-      const expectedHash = await sha256(definition.key)
+      const expectedHash =
+        "key" in definition ? await sha256(definition.key) : hashFromHex(definition.keyHash)
       if (constantTimeEqual(presentedHash, expectedHash)) matched = definition
     }
 
