@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Tool Cabinet MCP Server 安装、配置、安全和部署文档">
+  <title>Tool Cabinet MCP Server 文档</title>
+  <style>
+    :root { color-scheme: dark; font-family: ui-sans-serif, system-ui, sans-serif; background: #0b1020; color: #e5e7eb; }
+    body { margin: 0 auto; max-width: 880px; padding: 48px 24px; line-height: 1.7; }
+    h1, h2 { color: #fff; line-height: 1.25; }
+    h2 { margin-top: 40px; border-bottom: 1px solid #334155; padding-bottom: 8px; }
+    a { color: #7dd3fc; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, monospace; }
+    code { color: #c4b5fd; }
+    pre { background: #111827; border: 1px solid #334155; border-radius: 12px; padding: 16px; overflow-x: auto; }
+    pre code { color: #d1fae5; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border-bottom: 1px solid #334155; padding: 10px; text-align: left; }
+    .notice { border-left: 4px solid #f59e0b; background: #1e293b; padding: 12px 16px; }
+    nav { display: flex; gap: 20px; margin-bottom: 32px; }
+  </style>
+</head>
+<body>
+  <nav><a href="/">工具首页</a><a href="#quickstart">快速开始</a><a href="#deploy">部署</a><a href="#reference">参考</a></nav>
+  <main>
+    <h1>Tool Cabinet MCP Server</h1>
+    <p>通过标准 MCP 协议向 AI Agent 提供 14 类、17 个操作。业务计算复用浏览器工具的纯 TypeScript 函数，支持 STDIO、Streamable HTTP、SSE、API Key、限流、审计和 Prometheus 指标。</p>
+    <p class="notice"><strong>安全边界：</strong>JWT 工具只解码，不验证签名；MD5/SHA-1 不用于安全签名；生产 HTTP 服务必须配置 API Key 和 HTTPS。</p>
+
+    <h2 id="quickstart">快速开始</h2>
+    <p>需要 Node.js 20.9+，推荐 Node.js 22。无需安装到全局：</p>
+    <pre><code>npx -y tool-cabinet-mcp</code></pre>
+    <p>Claude Desktop、Cursor 或其他 STDIO 客户端使用以下核心配置：</p>
+    <pre><code>{
+  "mcpServers": {
+    "tool-cabinet": {
+      "command": "npx",
+      "args": ["-y", "tool-cabinet-mcp"]
+    }
+  }
+}</code></pre>
+    <p>仓库 <code>examples/</code> 提供可直接复制的完整配置。修改后完全重启客户端。</p>
+
+    <h2>本地 HTTP</h2>
+    <pre><code>npm install
+npm run dev:mcp</code></pre>
+    <p>服务默认位于 <code>http://127.0.0.1:8787</code>。验证健康检查与 UUID 调用：</p>
+    <pre><code>curl http://127.0.0.1:8787/health
+curl -X POST http://127.0.0.1:8787/mcp \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"tool_uuid_generate","arguments":{"count":2}}}'</code></pre>
+
+    <h2>认证与管理</h2>
+    <table>
+      <thead><tr><th>Scope</th><th>权限</th></tr></thead>
+      <tbody>
+        <tr><td><code>tools:read</code></td><td>工具、Schema、Resource 与 Prompt 发现</td></tr>
+        <tr><td><code>tools:call</code></td><td>执行工具</td></tr>
+        <tr><td><code>admin</code></td><td>访问 Prometheus 指标</td></tr>
+      </tbody>
+    </table>
+    <pre><code>npx tool-cabinet-mcp keys add --id my-agent --scopes tools:read,tools:call
+npx tool-cabinet-mcp keys list
+npx tool-cabinet-mcp keys revoke my-agent</code></pre>
+    <p>原始 Key 只显示一次。本地文件仅保存 SHA-256 哈希，权限为 0600。也可通过 <code>API_KEYS_JSON</code> 或 Cloudflare Secret 注入。未配置 Key 是仅供本地开发的匿名模式。</p>
+
+    <h2 id="deploy">Cloudflare Workers</h2>
+    <pre><code>npx wrangler login
+npx wrangler kv namespace create tool-cabinet-mcp
+export CLOUDFLARE_KV_NAMESPACE_ID='&lt;32 位 KV ID&gt;'
+npx wrangler secret put API_KEYS_JSON
+npm run deploy:cf</code></pre>
+    <p>可选设置 <code>CLOUDFLARE_D1_DATABASE_ID</code> 开启 D1 审计；未设置时部署脚本移除 D1 绑定。先用 <code>npm run deploy:cf -- --dry-run</code> 验证构建。</p>
+    <table>
+      <tbody>
+        <tr><td><code>POST /mcp</code></td><td>MCP JSON-RPC 与 Streamable HTTP</td></tr>
+        <tr><td><code>GET /sse</code></td><td>旧客户端端点发现</td></tr>
+        <tr><td><code>GET /health</code></td><td>健康检查</td></tr>
+        <tr><td><code>GET /metrics</code></td><td>Prometheus，需要 admin Scope</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="reference">Resource、Prompt 与工具参考</h2>
+    <ul>
+      <li><code>tool-cabinet://tools/list</code>：所有工具元数据。</li>
+      <li><code>tool-cabinet://tools/{slug}/schema</code>：单个操作 Schema。</li>
+      <li><code>tool-cabinet:generate-password</code>：安全密码最佳实践。</li>
+      <li><code>tool-cabinet:verify-hash</code>：完整性校验流程。</li>
+      <li><code>tool-cabinet:debug-jwt</code>：过期、权限与签名信任分析。</li>
+    </ul>
+    <p>完整 17 个操作的输入、输出和示例见仓库 <code>docs/tools-reference.md</code>；完整运维和故障排查见 <code>docs/mcp-server.md</code>。</p>
+
+    <h2>验证</h2>
+    <pre><code>npm run typecheck
+npm run lint
+npm run test:coverage
+npm run test:integration
+npm run test:contract
+npm run test:e2e</code></pre>
+    <p>性能测试使用 k6：100 并发、P99 &lt; 200ms、零错误。第三方 Claude/Cursor/VS Code 客户端验收需在安装该客户端的环境中完成，自动化协议测试不冒充真实客户端验收。</p>
+  </main>
+</body>
+</html>

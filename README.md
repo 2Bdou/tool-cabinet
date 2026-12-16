@@ -21,9 +21,35 @@
 - 图片转 Base64
 - HTML 实体编解码
 
+## MCP Server
+
+同一套 `src/lib/*.ts` 纯函数也可通过标准 MCP 协议供 Claude、Cursor、VS Code 等 Agent 调用。14 个工具类别拆分为 17 个 MCP 操作（Base64、URL、HTML 各有编码和解码操作）。
+
+```bash
+# 安装后直接启动 STDIO 服务
+npx -y tool-cabinet-mcp
+
+# 本地 HTTP / SSE 服务
+npm run dev:mcp
+```
+
+客户端配置可直接复制 `examples/claude_desktop_config.json`、`examples/cursor_mcp.json` 或 `examples/vscode_mcp.json`。本地 Key 管理：
+
+```bash
+npx tool-cabinet-mcp keys add --id my-agent --scopes tools:read,tools:call
+npx tool-cabinet-mcp keys list
+npx tool-cabinet-mcp keys revoke my-agent
+```
+
+MCP 服务提供 API Key Scope、滑动窗口限流、参数哈希审计、Prometheus 指标、OpenTelemetry hooks，以及 Cloudflare Workers KV/D1 适配。生产环境必须使用 HTTPS 和 API Key；JWT 的 `valid` 只检查过期时间，不代表签名已验证。
+
+- [完整安装、部署与故障排查](docs/mcp-server.md)
+- [17 个操作的参数与返回值](docs/tools-reference.md)
+- 静态站部署后可访问 `/docs/mcp-server.html`
+
 ## 本地运行
 
-需要 Node.js 18+。
+需要 Node.js 20.9+，推荐 Node.js 22。
 
 ```bash
 npm install
@@ -40,7 +66,7 @@ npm run build
 
 ## 部署到 Cloudflare Pages
 
-这个站没有后端接口，全部在浏览器里算完，所以用 **静态导出 + Cloudflare Pages** 最合适。推荐流程：VPS 用 HTTPS 推到 GitHub，再让 Cloudflare 连接这个 GitHub 仓库自动构建。
+工具网页本身没有后端接口，全部在浏览器里算完，所以网站用 **静态导出 + Cloudflare Pages** 最合适。MCP Server 是独立的 Workers/STDIO 能力，不改变工具网页。推荐流程：VPS 用 HTTPS 推到 GitHub，再让 Cloudflare 连接这个 GitHub 仓库自动构建。
 
 ### 1. 在 GitHub 建空仓库
 
@@ -141,15 +167,15 @@ Pages 项目 → **Custom domains** → 按提示加 CNAME。域名若已在 Clo
 
 ```bash
 npx wrangler login
-npm run deploy:cf
+npm run deploy:pages
 ```
 
 适合临时发一版，或 GitHub 还没接上的时候。
 
-### 不适合这条路的情况
+### 网站与 MCP 的部署边界
 
-以后如果加了需要服务器的功能（登录、数据库、Route Handler），再改用 [OpenNext](https://opennext.js.org/cloudflare) 或 [vinext](https://developers.cloudflare.com/workers/framework-guides/web-apps/nextjs/) 部署到 Workers。当前这批工具用不到。
+Pages 只承载静态工具网页。MCP Server 使用独立的 `wrangler.toml` 部署到 Workers；如果以后给网页自身加登录、Route Handler 等耦合后端，再评估 [OpenNext](https://opennext.js.org/cloudflare) 或 [vinext](https://developers.cloudflare.com/workers/framework-guides/web-apps/nextjs/)。
 
 ## 技术栈
 
-Next.js、TypeScript、Tailwind CSS、shadcn/ui。二维码用 `uqr` 在前端生成。
+网页使用 Next.js、TypeScript、Tailwind CSS、shadcn/ui，二维码用 `uqr` 在前端生成。MCP Server 使用 TypeScript、Zod、Vitest、Miniflare、Pact、Playwright 和 k6。

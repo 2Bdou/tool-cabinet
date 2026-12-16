@@ -1,8 +1,18 @@
 {
   "mcpServers": {
-    "tool-cabinet": {
+    "tool-cabinet-stdio": {
       "command": "npx",
-      "args": ["-y", "tool-cabinet-mcp"]
+      "args": ["-y", "tool-cabinet-mcp"],
+      "env": {
+        "MCP_AUDIT_LOG": "false"
+      }
+    },
+    "tool-cabinet-http": {
+      "type": "http",
+      "url": "https://tool-cabinet.example.workers.dev/mcp",
+      "headers": {
+        "X-API-Key": "${TOOL_CABINET_API_KEY}"
+      }
     }
   }
 }

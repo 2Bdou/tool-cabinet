@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "tool-cabinet": {
+      "command": "npx",
+      "args": ["-y", "tool-cabinet-mcp"]
+    }
+  }
+}
