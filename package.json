@@ -1,6 +1,6 @@
 {
   "name": "tool-cabinet-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Fourteen privacy-friendly developer tools, available on the web and through MCP.",
   "license": "MIT",
   "type": "module",

@@ -19,6 +19,13 @@ All notable changes follow Semantic Versioning and are maintained by Release Ple
 - `npm run typecheck`、`npm run lint`、`npm run build`、`npm run test:coverage`、`npm run test:contract`、`npm run test:integration` 全部通过，覆盖率语句 98.08%、分支 94.59%、行 98.97%。
 - 17 个 MCP 工具在 STDIO 与 HTTP 两种传输下均调用成功。
 
+## [0.1.1](https://github.com/2Bdou/tool-cabinet/compare/tool-cabinet-mcp-v0.1.0...tool-cabinet-mcp-v0.1.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* repair Cloudflare deploy config, resolve type/lint errors, harden tests ([6616e33](https://github.com/2Bdou/tool-cabinet/commit/6616e33226fab8564c6defcbdf7bfac453dcbd71))
+
 ## 0.1.0
 
 ### Features
