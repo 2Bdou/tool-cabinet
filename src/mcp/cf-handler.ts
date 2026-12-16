@@ -147,7 +147,7 @@ export function createWorkerApplication(env: WorkerEnv): (request: Request) => P
 
 const applications = new WeakMap<object, (request: Request) => Promise<Response>>()
 
-export default {
+const worker = {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
     let application = applications.get(env)
     if (!application) {
@@ -157,3 +157,5 @@ export default {
     return application(request)
   },
 }
+
+export default worker

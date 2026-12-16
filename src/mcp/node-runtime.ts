@@ -22,11 +22,11 @@ function positiveInteger(value: string | undefined, fallback: number): number {
 }
 
 export async function createNodeRuntime(
-  env: NodeJS.ProcessEnv = process.env,
+  env: Record<string, string | undefined> = process.env,
 ): Promise<NodeRuntime> {
   let authenticator: ApiKeyAuthenticator
   if (env.API_KEYS_JSON?.trim()) {
-    authenticator = ApiKeyAuthenticator.fromEnv(env)
+    authenticator = ApiKeyAuthenticator.fromEnv({ API_KEYS_JSON: env.API_KEYS_JSON })
   } else {
     const manager = await ApiKeyManager.load(env.TOOL_CABINET_KEYS_FILE ?? defaultApiKeyFile())
     authenticator = new ApiKeyAuthenticator(manager.activeDefinitions(), {

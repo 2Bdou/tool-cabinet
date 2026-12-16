@@ -9,7 +9,7 @@ import { convertCase, words } from "@/lib/case"
 export function CaseTool() {
   const [input, setInput] = useState("Hello Gongfang Toolbox")
 
-  const variants = useMemo(
+  const variants = useMemo<Array<[string, string]>>(
     () => [
       ["大写", convertCase(input, "upper")],
       ["小写", convertCase(input, "lower")],

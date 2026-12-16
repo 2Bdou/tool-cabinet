@@ -17,7 +17,7 @@ describe("MCP HTTP consumer contracts", () => {
   it("defines a stable tools/list message envelope and tool metadata", async () => {
     const pact = provider()
     pact.addInteraction({
-      state: "tools are registered",
+      states: [{ description: "tools are registered" }],
       uponReceiving: "a tools/list request",
       withRequest: {
         method: "POST",
@@ -55,7 +55,7 @@ describe("MCP HTTP consumer contracts", () => {
   it("defines the standard invalid-params error contract", async () => {
     const pact = provider()
     pact.addInteraction({
-      state: "a tool exists",
+      states: [{ description: "a tool exists" }],
       uponReceiving: "an invalid tools/call request",
       withRequest: {
         method: "POST",

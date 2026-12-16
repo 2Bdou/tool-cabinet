@@ -1,19 +1,6 @@
 import type { ReactNode } from "react"
 import type { Metadata } from "next"
-import { Geist_Mono, Noto_Sans_SC } from "next/font/google"
 import "./globals.css"
-
-const sans = Noto_Sans_SC({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-noto",
-  display: "swap",
-})
-
-const mono = Geist_Mono({
-  subsets: ["latin"],
-  variable: "--font-geist-mono",
-})
 
 export const metadata: Metadata = {
   title: {
@@ -30,7 +17,7 @@ export default function RootLayout({
   return (
     <html
       lang="zh-CN"
-      className={`dark ${sans.variable} ${mono.variable} h-full antialiased`}
+      className="dark h-full antialiased"
     >
       <body className="min-h-full flex flex-col">
         <a

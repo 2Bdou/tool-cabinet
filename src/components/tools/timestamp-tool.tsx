@@ -44,12 +44,12 @@ export function TimestampTool() {
         <p className="text-sm text-[#ff8f6b]">无法解析这个时间。</p>
       ) : null}
       <div className="grid gap-3 sm:grid-cols-2">
-        {[
+        {([
           ["Unix 秒", String(Math.floor(source.getTime() / 1000))],
           ["Unix 毫秒", String(source.getTime())],
           ["ISO 8601", source.toISOString()],
           ["本地时间", formatLocal(source)],
-        ].map(([label, value]) => (
+        ] as Array<[string, string]>).map(([label, value]) => (
           <div
             key={label}
             className="rounded-xl border border-white/12 bg-black/20 p-3"

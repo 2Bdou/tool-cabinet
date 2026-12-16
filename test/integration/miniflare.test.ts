@@ -18,7 +18,7 @@ beforeAll(async () => {
   miniflare = new Miniflare({
     modules: true,
     script,
-    compatibilityDate: "2026-09-18",
+    compatibilityDate: "2026-08-06",
     kvNamespaces: ["KV"],
     bindings: {
       RATE_LIMIT_PER_MINUTE: "20",
@@ -70,7 +70,9 @@ describe("Cloudflare Workers runtime", () => {
         },
       }),
     })
-    const kv = await miniflare.getKVNamespace("KV")
+    const kv = (await miniflare.getKVNamespace("KV")) as unknown as {
+      list(): Promise<{ keys: { name: string }[] }>
+    }
     const keys = await kv.list()
     expect(keys.keys.some((key) => key.name.startsWith("mcp:audit:"))).toBe(true)
   })

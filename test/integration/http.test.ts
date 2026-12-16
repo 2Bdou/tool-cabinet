@@ -62,7 +62,11 @@ describe("HTTP server integration", () => {
     expect(await fetch(`${baseUrl}/metrics`).then((response) => response.text())).toContain(
       "mcp_tools_duration_ms",
     )
-    const malformed = await fetch(`${baseUrl}/mcp`, { method: "POST", body: "{" })
+    const malformed = await fetch(`${baseUrl}/mcp`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{",
+    })
     await expect(malformed.json()).resolves.toMatchObject({ error: { code: -32700 } })
   })
 

@@ -33,7 +33,7 @@
     "test:e2e": "npm run build:mcp && playwright test",
     "test:performance": "k6 run test/performance/mcp.k6.js",
     "test:coverage": "vitest run --config vitest.config.ts --coverage",
-    "deploy:pages": "next build && wrangler pages deploy out --project-name tool-cabinet --config wrangler.jsonc",
+    "deploy:pages": "next build && wrangler pages deploy out --project-name tool-cabinet",
     "deploy:cf": "tsx scripts/deploy-cf.ts",
     "prepack": "npm run build:mcp"
   },

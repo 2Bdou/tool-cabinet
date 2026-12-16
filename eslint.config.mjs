@@ -12,6 +12,17 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated, vendored, and local verification artifacts (not source):
+    "dist/**",
+    "coverage/**",
+    "pacts/**",
+    "test-results/**",
+    "playwright-report/**",
+    ".scratch/**",
+    ".resultverify/**",
+    ".security/**",
+    ".codeartsdoer/**",
+    ".wrangler/**",
   ]),
 ]);
 
