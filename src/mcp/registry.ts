@@ -13,20 +13,14 @@ import type {
   RequestContext,
 } from "./types"
 
-export type ToolDefinition<
-  TInput = unknown,
-  TOutput extends object = Record<string, unknown>,
-> = {
+export type ToolDefinition<TInput = unknown, TOutput extends object = Record<string, unknown>> = {
   name: string
   title?: string
   description?: string
   inputSchema: z.ZodType<TInput>
   outputSchema: z.ZodType<TOutput>
   annotations?: McpToolAnnotations
-  handler: (
-    input: TInput,
-    context: RequestContext,
-  ) => TOutput | Promise<TOutput>
+  handler: (input: TInput, context: RequestContext) => TOutput | Promise<TOutput>
 }
 
 export type ResourceDefinition = {
@@ -36,9 +30,7 @@ export type ResourceDefinition = {
   description?: string
   mimeType?: string
   size?: number
-  handler: (
-    context: RequestContext,
-  ) => McpResourcesReadResult | Promise<McpResourcesReadResult>
+  handler: (context: RequestContext) => McpResourcesReadResult | Promise<McpResourcesReadResult>
 }
 
 export type PromptDefinition = {
@@ -54,10 +46,7 @@ export type PromptDefinition = {
 
 type RegisteredTool = {
   metadata: McpTool
-  invoke: (
-    input: unknown,
-    context: RequestContext,
-  ) => Promise<Record<string, unknown>>
+  invoke: (input: unknown, context: RequestContext) => Promise<Record<string, unknown>>
 }
 
 function jsonSchema(schema: z.ZodType, io: "input" | "output"): McpJsonSchema {
@@ -71,9 +60,7 @@ export class ToolRegistry {
   private readonly resources = new Map<string, ResourceDefinition>()
   private readonly prompts = new Map<string, PromptDefinition>()
 
-  register<TInput, TOutput extends object>(
-    definition: ToolDefinition<TInput, TOutput>,
-  ): void {
+  register<TInput, TOutput extends object>(definition: ToolDefinition<TInput, TOutput>): void {
     if (this.tools.has(definition.name)) {
       throw new Error(`Tool already registered: ${definition.name}`)
     }
@@ -81,14 +68,10 @@ export class ToolRegistry {
     const metadata: McpTool = {
       name: definition.name,
       ...(definition.title === undefined ? {} : { title: definition.title }),
-      ...(definition.description === undefined
-        ? {}
-        : { description: definition.description }),
+      ...(definition.description === undefined ? {} : { description: definition.description }),
       inputSchema: jsonSchema(definition.inputSchema, "input"),
       outputSchema: jsonSchema(definition.outputSchema, "output"),
-      ...(definition.annotations === undefined
-        ? {}
-        : { annotations: definition.annotations }),
+      ...(definition.annotations === undefined ? {} : { annotations: definition.annotations }),
     }
 
     this.tools.set(definition.name, {
@@ -110,9 +93,7 @@ export class ToolRegistry {
     })
   }
 
-  registerTool<TInput, TOutput extends object>(
-    definition: ToolDefinition<TInput, TOutput>,
-  ): void {
+  registerTool<TInput, TOutput extends object>(definition: ToolDefinition<TInput, TOutput>): void {
     this.register(definition)
   }
 
@@ -147,9 +128,7 @@ export class ToolRegistry {
       uri: resource.uri,
       name: resource.name,
       ...(resource.title === undefined ? {} : { title: resource.title }),
-      ...(resource.description === undefined
-        ? {}
-        : { description: resource.description }),
+      ...(resource.description === undefined ? {} : { description: resource.description }),
       ...(resource.mimeType === undefined ? {} : { mimeType: resource.mimeType }),
       ...(resource.size === undefined ? {} : { size: resource.size }),
     }))
@@ -159,10 +138,7 @@ export class ToolRegistry {
     return this.resources.get(uri)
   }
 
-  async readResource(
-    uri: string,
-    context: RequestContext,
-  ): Promise<McpResourcesReadResult> {
+  async readResource(uri: string, context: RequestContext): Promise<McpResourcesReadResult> {
     const resource = this.resources.get(uri)
     if (!resource) throw McpError.invalidParams(`Unknown resource: ${uri}`)
     return resource.handler(context)
@@ -179,9 +155,7 @@ export class ToolRegistry {
     return Array.from(this.prompts.values(), (prompt) => ({
       name: prompt.name,
       ...(prompt.title === undefined ? {} : { title: prompt.title }),
-      ...(prompt.description === undefined
-        ? {}
-        : { description: prompt.description }),
+      ...(prompt.description === undefined ? {} : { description: prompt.description }),
       ...(prompt.arguments === undefined
         ? {}
         : { arguments: prompt.arguments.map((argument) => ({ ...argument })) }),

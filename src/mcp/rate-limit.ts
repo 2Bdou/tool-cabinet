@@ -7,12 +7,7 @@ export type RateLimitIncrement = {
 }
 
 export interface RateLimitStore {
-  increment(
-    key: string,
-    windowMs: number,
-    now: number,
-    limit: number,
-  ): Promise<RateLimitIncrement>
+  increment(key: string, windowMs: number, now: number, limit: number): Promise<RateLimitIncrement>
 }
 
 export type RateLimitStatus = {
@@ -47,12 +42,18 @@ export class MemoryRateLimitStore implements RateLimitStore {
     const previous = this.entries.get(key)
     const hits = previous?.hits.filter((timestamp) => timestamp > cutoff) ?? []
 
-    if (hits.length <= limit) hits.push(now)
+    let count = hits.length
+    if (hits.length < limit) {
+      hits.push(now)
+      count = hits.length
+    } else if (hits.length === limit) {
+      count = limit + 1
+    }
 
     this.entries.set(key, { hits, expiresAt: now + windowMs })
 
     return {
-      count: hits.length,
+      count,
       resetAt: (hits[0] ?? now) + windowMs,
     }
   }
@@ -74,11 +75,7 @@ export class MemoryRateLimitStore implements RateLimitStore {
 
 export type KvRateLimitNamespace = {
   get(key: string): Promise<string | null>
-  put(
-    key: string,
-    value: string,
-    options?: { expirationTtl?: number },
-  ): Promise<void>
+  put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>
 }
 
 export type KvRateLimitStoreOptions = {
@@ -117,14 +114,20 @@ export class KvRateLimitStore implements RateLimitStore {
           typeof value === "number" && Number.isFinite(value) && value > cutoff,
       )
 
-      if (hits.length <= limit) hits.push(now)
+      let count = hits.length
+      if (hits.length < limit) {
+        hits.push(now)
+        count = hits.length
+      } else if (hits.length === limit) {
+        count = limit + 1
+      }
 
       await this.namespace.put(storageKey, JSON.stringify(hits), {
         expirationTtl: Math.max(1, Math.ceil(windowMs / 1000) + 1),
       })
 
       return {
-        count: hits.length,
+        count,
         resetAt: (hits[0] ?? now) + windowMs,
       }
     } catch {
@@ -146,8 +149,11 @@ const REDIS_WINDOW_SCRIPT = `
 local cutoff = ARGV[1] - ARGV[2]
 redis.call("ZREMRANGEBYSCORE", KEYS[1], "-inf", cutoff)
 local count = redis.call("ZCARD", KEYS[1])
-if count <= tonumber(ARGV[4]) then
+local limit = tonumber(ARGV[4])
+if count < limit then
   redis.call("ZADD", KEYS[1], ARGV[1], ARGV[3])
+  count = count + 1
+elseif count == limit then
   count = count + 1
 end
 redis.call("PEXPIRE", KEYS[1], ARGV[2])
@@ -258,18 +264,9 @@ export class RateLimiter implements RateLimitChecker {
 
   async check(keyId: string): Promise<RateLimitStatus> {
     const now = this.now()
-    const result = await this.store.increment(
-      keyId || "anonymous",
-      this.windowMs,
-      now,
-      this.limit,
-    )
+    const result = await this.store.increment(keyId || "anonymous", this.windowMs, now, this.limit)
 
-    if (
-      !Number.isFinite(result.count) ||
-      !Number.isFinite(result.resetAt) ||
-      result.count < 0
-    ) {
+    if (!Number.isFinite(result.count) || !Number.isFinite(result.resetAt) || result.count < 0) {
       throw McpError.internal("Invalid rate limit store response")
     }
 

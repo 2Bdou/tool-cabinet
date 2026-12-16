@@ -1,5 +1,6 @@
 import { once } from "node:events"
 import process, { stderr, stdin, stdout } from "node:process"
+import type { Readable, Writable } from "node:stream"
 import { McpError, toJsonRpcErrorResponse } from "../errors"
 import type { McpServer } from "../server"
 import type { JsonRpcResponse, TransportOptions } from "../types"
@@ -8,10 +9,21 @@ const DEFAULT_MAX_BODY_BYTES = 1024 * 1024
 const MAX_HEADER_BYTES = 8192
 
 type OutputFraming = "newline" | "content-length"
+type Signal = "SIGINT" | "SIGTERM"
+
+type SignalTarget = {
+  once(signal: Signal, listener: () => void): unknown
+  removeListener(signal: Signal, listener: () => void): unknown
+}
 
 export type StdioTransportOptions = TransportOptions & {
   /** auto mirrors each input frame; stdio/stdio+json use newline framing. */
   framing?: "auto" | OutputFraming
+  /** Injectable streams make the framing parser deterministic in tests. */
+  input?: Readable
+  output?: Writable
+  errorOutput?: Writable
+  signalTarget?: SignalTarget
 }
 
 class StdioFramingError extends Error {}
@@ -19,20 +31,19 @@ class StdioFramingError extends Error {}
 async function writeFrame(
   response: JsonRpcResponse,
   framing: OutputFraming,
+  output: Writable,
 ): Promise<void> {
   const json = JSON.stringify(response)
   const frame =
     framing === "content-length"
       ? `Content-Length: ${Buffer.byteLength(json, "utf8")}\r\n\r\n${json}`
       : `${json}\n`
-
-  if (!stdout.write(frame, "utf8")) await once(stdout, "drain")
+  if (!output.write(frame, "utf8")) await once(output, "drain")
 }
 
 function headerEnd(buffer: Buffer): { index: number; length: number } | null {
   const windows = buffer.indexOf("\r\n\r\n")
   const unix = buffer.indexOf("\n\n")
-
   if (windows === -1 && unix === -1) return null
   if (windows !== -1 && (unix === -1 || windows < unix)) {
     return { index: windows, length: 4 }
@@ -42,7 +53,6 @@ function headerEnd(buffer: Buffer): { index: number; length: number } | null {
 
 function contentLength(headers: string, maxBodyBytes: number): number {
   let length: number | undefined
-
   for (const line of headers.split(/\r?\n/)) {
     const match = /^Content-Length:\s*(\d+)\s*$/i.exec(line)
     if (!match) continue
@@ -51,7 +61,6 @@ function contentLength(headers: string, maxBodyBytes: number): number {
     }
     length = Number(match[1])
   }
-
   if (
     length === undefined ||
     !Number.isSafeInteger(length) ||
@@ -77,46 +86,42 @@ export async function runStdioServer(
   if (!Number.isSafeInteger(maxBodyBytes) || maxBodyBytes < 1) {
     throw new Error("maxBodyBytes must be a positive integer")
   }
-
+  const input = options.input ?? stdin
+  const output: Writable = options.output ?? stdout
+  const errorOutput: Writable = options.errorOutput ?? stderr
+  const signalTarget = options.signalTarget ?? process
   const framing = options.framing ?? "auto"
   let pending = Buffer.alloc(0)
   let expectedBodyBytes: number | null = null
-  let responseFraming: OutputFraming =
-    framing === "content-length" ? "content-length" : "newline"
+  let responseFraming: OutputFraming = framing === "content-length" ? "content-length" : "newline"
   let closing = false
 
   const processPayload = async (payload: Buffer, inputFraming: OutputFraming) => {
     responseFraming = framing === "auto" ? inputFraming : framing
     let message: unknown
-
     try {
       const text = new TextDecoder("utf-8", { fatal: true }).decode(payload)
       message = JSON.parse(text)
     } catch {
-      await writeFrame(
-        toJsonRpcErrorResponse(null, McpError.parse()),
-        responseFraming,
-      )
+      await writeFrame(toJsonRpcErrorResponse(null, McpError.parse()), responseFraming, output)
       return
     }
-
     const response = await server.handleMessage(message, { headers: new Headers() })
-    if (response) await writeFrame(response, responseFraming)
+    if (response) await writeFrame(response, responseFraming, output)
   }
 
   const shutdown = () => {
     closing = true
-    stdin.destroy()
+    input.destroy()
   }
-
-  process.once("SIGINT", shutdown)
-  process.once("SIGTERM", shutdown)
+  signalTarget.once("SIGINT", shutdown)
+  signalTarget.once("SIGTERM", shutdown)
 
   try {
-    for await (const chunk of stdin as AsyncIterable<Uint8Array>) {
+    for await (const chunk of input as AsyncIterable<Uint8Array | string>) {
       if (closing) break
-      pending = pending.length === 0 ? Buffer.from(chunk) : Buffer.concat([pending, chunk])
-
+      const bytes = Buffer.from(chunk)
+      pending = pending.length === 0 ? bytes : Buffer.concat([pending, bytes])
       while (pending.length > 0 && !closing) {
         if (expectedBodyBytes !== null) {
           if (pending.length < expectedBodyBytes) break
@@ -126,7 +131,6 @@ export async function runStdioServer(
           await processPayload(body, "content-length")
           continue
         }
-
         if (pending[0] === 10) {
           pending = pending.subarray(1)
           continue
@@ -138,10 +142,8 @@ export async function runStdioServer(
             continue
           }
         }
-
         if (startsWithContentLength(pending)) {
-          responseFraming =
-            framing === "newline" ? "newline" : "content-length"
+          responseFraming = framing === "newline" ? "newline" : "content-length"
           const end = headerEnd(pending)
           if (!end) {
             if (pending.length > MAX_HEADER_BYTES) {
@@ -149,7 +151,6 @@ export async function runStdioServer(
             }
             break
           }
-
           const length = contentLength(
             pending.subarray(0, end.index).toString("ascii"),
             maxBodyBytes,
@@ -158,23 +159,17 @@ export async function runStdioServer(
           expectedBodyBytes = length
           continue
         }
-
         const newline = pending.indexOf(10)
         if (newline === -1) {
-          if (pending.length > maxBodyBytes) {
+          if (pending.length > maxBodyBytes)
             throw new StdioFramingError("Input message is too large")
-          }
           break
         }
-
         let line = pending.subarray(0, newline)
         pending = pending.subarray(newline + 1)
-        if (line.length > 0 && line[line.length - 1] === 13) {
+        if (line.length > 0 && line[line.length - 1] === 13)
           line = line.subarray(0, line.length - 1)
-        }
-        if (line.length > maxBodyBytes) {
-          throw new StdioFramingError("Input message is too large")
-        }
+        if (line.length > maxBodyBytes) throw new StdioFramingError("Input message is too large")
         if (line.toString("utf8").trim() === "") continue
         await processPayload(line, "newline")
       }
@@ -182,21 +177,21 @@ export async function runStdioServer(
   } catch (error) {
     if (closing) return
     if (error instanceof StdioFramingError) {
-      stderr.write("MCP stdio framing error\n", "utf8")
-      if (!stdout.destroyed) {
+      errorOutput.write("MCP stdio framing error\n", "utf8")
+      if (!output.destroyed) {
         await writeFrame(
           toJsonRpcErrorResponse(null, McpError.parse("Invalid transport framing")),
           responseFraming,
+          output,
         )
       }
       return
     }
-
-    stderr.write("MCP stdio transport failed\n", "utf8")
+    errorOutput.write("MCP stdio transport failed\n", "utf8")
     throw error
   } finally {
-    process.removeListener("SIGINT", shutdown)
-    process.removeListener("SIGTERM", shutdown)
+    signalTarget.removeListener("SIGINT", shutdown)
+    signalTarget.removeListener("SIGTERM", shutdown)
   }
 }
 

@@ -72,8 +72,8 @@ describe("text libraries", () => {
     expect(formatUuid("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", true, true)).toBe(
       "AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA",
     )
-    expect(formatUuid("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", false, false)).toBe(
-      "aaaaaaaaaaaa4aaa8aaaaaaaaaaaaaaaaaaa",
-    )
+    const input = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+    expect(formatUuid(input, false, false)).toBe("aaaaaaaaaaaa4aaa8aaaaaaaaaaaaaaa")
+    expect(formatUuid(input, false, false)).toBe(input.replaceAll("-", ""))
   })
 })

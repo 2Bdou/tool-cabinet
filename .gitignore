@@ -38,8 +38,19 @@ yarn-error.log*
 
 # cloudflare
 .wrangler
+.wrangler.deploy.*.toml
 .dev.vars
+
+# local API key storage
+keys.json
+.tool-cabinet/
 
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local agent / verification scratch artifacts
+.scratch/
+.codeartsdoer/
+.resultverify/
+.security/

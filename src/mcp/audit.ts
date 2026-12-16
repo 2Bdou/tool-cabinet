@@ -17,11 +17,7 @@ export interface AuditSink {
 export type AuditErrorReporter = (error: unknown) => void
 
 function canonicalize(value: unknown, ancestors: Set<object>): unknown {
-  if (
-    value === null ||
-    typeof value === "string" ||
-    typeof value === "boolean"
-  ) {
+  if (value === null || typeof value === "string" || typeof value === "boolean") {
     return value
   }
 
@@ -29,11 +25,7 @@ function canonicalize(value: unknown, ancestors: Set<object>): unknown {
   if (typeof value === "bigint") {
     throw new Error("BigInt values cannot be represented in canonical JSON")
   }
-  if (
-    typeof value === "undefined" ||
-    typeof value === "function" ||
-    typeof value === "symbol"
-  ) {
+  if (typeof value === "undefined" || typeof value === "function" || typeof value === "symbol") {
     return undefined
   }
   if (typeof value !== "object") return undefined
@@ -63,9 +55,7 @@ export function canonicalJson(value: unknown): string {
 export async function hashToolParams(params: unknown): Promise<string> {
   const bytes = new TextEncoder().encode(canonicalJson(params))
   const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes)
-  return Array.from(new Uint8Array(digest), (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("")
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("")
 }
 
 function defaultErrorReporter(): void {
@@ -101,11 +91,7 @@ export class ConsoleAuditSink implements AuditSink {
 }
 
 export type KvAuditNamespace = {
-  put(
-    key: string,
-    value: string,
-    options?: { expirationTtl?: number },
-  ): Promise<void>
+  put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>
 }
 
 export type KvAuditSinkOptions = {
@@ -128,9 +114,7 @@ export class KvAuditSink implements AuditSink {
   async write(event: AuditEvent): Promise<void> {
     const key = `${this.keyPrefix}${event.timestamp}:${globalThis.crypto.randomUUID()}`
     const options =
-      this.expirationTtl === undefined
-        ? undefined
-        : { expirationTtl: this.expirationTtl }
+      this.expirationTtl === undefined ? undefined : { expirationTtl: this.expirationTtl }
     await this.namespace.put(key, JSON.stringify(event), options)
   }
 }
@@ -190,10 +174,7 @@ export class MultiAuditSink implements AuditSink {
   private readonly sinks: readonly AuditSink[]
   private readonly onError: AuditErrorReporter
 
-  constructor(
-    sinks: readonly AuditSink[],
-    onError: AuditErrorReporter = defaultErrorReporter,
-  ) {
+  constructor(sinks: readonly AuditSink[], onError: AuditErrorReporter = defaultErrorReporter) {
     this.sinks = [...sinks]
     this.onError = onError
   }

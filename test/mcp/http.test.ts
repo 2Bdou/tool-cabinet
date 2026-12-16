@@ -83,7 +83,7 @@ describe("HTTP transport policy", () => {
     const handler = createMcpFetchHandler(createDefaultServer())
     const contentTypes: Record<string, string>[] = [
       { "content-type": "application/mcp+json" },
-      {},
+      { "content-type": "application/json" },
       { "content-type": "application/x-www-form-urlencoded" },
     ]
     for (const headers of contentTypes) {
@@ -91,6 +91,26 @@ describe("HTTP transport policy", () => {
       expect(response.status).toBe(200)
       await expect(response.json()).resolves.toEqual({ jsonrpc: "2.0", id: 1, result: {} })
     }
+
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(ping))
+        controller.close()
+      },
+    })
+    const withoutContentType = new Request("https://mcp.example/mcp", {
+      method: "POST",
+      body,
+      duplex: "half",
+    } as RequestInit)
+    expect(withoutContentType.headers.has("content-type")).toBe(false)
+    const omittedResponse = await handler(withoutContentType)
+    expect(omittedResponse.status).toBe(200)
+    await expect(omittedResponse.json()).resolves.toEqual({
+      jsonrpc: "2.0",
+      id: 1,
+      result: {},
+    })
   })
 })
 
@@ -168,6 +188,36 @@ describe("HTTP body and protocol handling", () => {
     const response = await createMcpFetchHandler(server)(post())
     await expect(response.json()).resolves.toMatchObject({ error: { code: -32603 } })
   })
+
+  it("treats a POST with no body as an empty JSON parse error", async () => {
+    const request = new Request("https://mcp.example/mcp", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+    })
+    expect(request.body).toBeNull()
+    const response = await createMcpFetchHandler(createDefaultServer())(request)
+    await expect(response.json()).resolves.toMatchObject({ error: { code: -32700 } })
+  })
+
+  it("still reports an oversized body when cancelling the reader rejects", async () => {
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array(16))
+      },
+      cancel: () => Promise.reject(new Error("cancel failed")),
+    })
+    const request = new Request("https://mcp.example/mcp", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body,
+      duplex: "half",
+    } as RequestInit)
+    const response = await createMcpFetchHandler(createDefaultServer(), { maxBodyBytes: 8 })(request)
+    expect(response.status).toBe(413)
+    await expect(response.json()).resolves.toMatchObject({
+      error: { code: -32600, message: "Request body is too large" },
+    })
+  })
 })
 
 describe("HTTP caller context", () => {
@@ -189,9 +239,14 @@ describe("HTTP caller context", () => {
       }),
     )
     expect(seen[0]).toMatchObject({ ip: "192.0.2.1", userAgent: "agent" })
-    await handler(post(ping, { "x-forwarded-for": "198.51.100.2, 10.0.0.1" }))
+    await handler(
+      post(ping, {
+        "content-type": "application/json",
+        "x-forwarded-for": "198.51.100.2, 10.0.0.1",
+      }),
+    )
     expect(seen[1]?.ip).toBe("198.51.100.2")
-    await handler(post(ping, { "x-real-ip": "203.0.113.4" }))
+    await handler(post(ping, { "content-type": "application/json", "x-real-ip": "203.0.113.4" }))
     expect(seen[2]?.ip).toBe("203.0.113.4")
     const custom = createMcpFetchHandler(createDefaultServer({ authenticator }), {
       getClientIp: () => "192.0.2.99",

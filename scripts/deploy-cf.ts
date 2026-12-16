@@ -18,7 +18,8 @@ export function deploy(
 ): void {
   runner("npm", ["run", "build:mcp"])
   const dryRun = argv.includes("--dry-run")
-  const kvId = process.env.CLOUDFLARE_KV_NAMESPACE_ID ?? (dryRun ? "0".repeat(32) : undefined)
+  const configuredKvId = process.env.CLOUDFLARE_KV_NAMESPACE_ID?.trim()
+  const kvId = configuredKvId || (dryRun ? "0".repeat(32) : undefined)
   if (!kvId) throw new Error("Set CLOUDFLARE_KV_NAMESPACE_ID before deploying")
   if (!/^[a-f0-9]{32}$/.test(kvId)) {
     throw new Error("CLOUDFLARE_KV_NAMESPACE_ID must be a 32-character hexadecimal id")

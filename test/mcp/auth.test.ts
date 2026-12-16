@@ -35,9 +35,11 @@ describe("API key configuration", () => {
     for (const entry of invalid)
       expect(() => parseApiKeysJson(JSON.stringify([entry]))).toThrow(/entry 0/)
     expect(() => parseApiKeysJson(JSON.stringify([definition, definition]))).toThrow("duplicate")
-    expect(() => parseApiKeysJson(JSON.stringify([{ ...definition, key: "other" }]))).toThrow(
-      "duplicate",
-    )
+    expect(() =>
+      parseApiKeysJson(
+        JSON.stringify([definition, { ...definition, id: "other", key: definition.key }]),
+      ),
+    ).toThrow("duplicate")
     expect(() => parseApiKeysJson(JSON.stringify([{ ...definition, scopes: ["root"] }]))).toThrow(
       "unsupported scope",
     )
@@ -105,7 +107,13 @@ describe("ApiKeyAuthenticator", () => {
 
   it("rejects invalid hashed definitions and duplicate ids", () => {
     expect(() => new ApiKeyAuthenticator([definition, definition])).toThrow("duplicate")
-    expect(() => new ApiKeyAuthenticator([{ ...definition, id: "other" }])).toThrow("duplicate")
+    expect(
+      () =>
+        new ApiKeyAuthenticator([
+          { id: "shared", keyHash: "c".repeat(64), scopes: ["admin"] },
+          { id: "shared", keyHash: "d".repeat(64), scopes: ["admin"] },
+        ]),
+    ).toThrow("duplicate")
     expect(() => new ApiKeyAuthenticator([{ id: "x", keyHash: "bad", scopes: ["admin"] }])).toThrow(
       "invalid",
     )
@@ -143,6 +151,7 @@ describe("ApiKeyAuthenticator", () => {
     expect(constantTimeEqual(Uint8Array.of(1, 2), Uint8Array.of(1, 2))).toBe(true)
     expect(constantTimeEqual(Uint8Array.of(1, 2), Uint8Array.of(1, 3))).toBe(false)
     expect(constantTimeEqual(Uint8Array.of(1), Uint8Array.of(1, 0))).toBe(false)
+    expect(constantTimeEqual(Uint8Array.of(1, 0), Uint8Array.of(1))).toBe(false)
   })
 })
 

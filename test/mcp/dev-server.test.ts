@@ -37,6 +37,7 @@ describe("Node development HTTP server", () => {
 
     const ping = await fetch(`${base}/mcp`, {
       method: "POST",
+      headers: { "content-type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
     })
     await expect(ping.json()).resolves.toEqual({ jsonrpc: "2.0", id: 1, result: {} })

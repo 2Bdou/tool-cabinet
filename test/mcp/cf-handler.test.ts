@@ -128,8 +128,20 @@ describe("Cloudflare Worker runtime", () => {
       RATE_LIMIT_PER_MINUTE: "1",
       MCP_ALLOW_ANONYMOUS: "true",
     })
-    await handler(request("/mcp", { method: "POST", body: call }))
-    const limited = await handler(request("/mcp", { method: "POST", body: call }))
+    await handler(
+      request("/mcp", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: call,
+      }),
+    )
+    const limited = await handler(
+      request("/mcp", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: call,
+      }),
+    )
     await expect(limited.json()).resolves.toMatchObject({ error: { code: -32005 } })
     expect(kvPut).toHaveBeenCalledWith(
       expect.stringContaining("mcp:audit:"),
@@ -157,13 +169,17 @@ describe("Cloudflare Worker runtime", () => {
       const denied = await handler(
         request("/mcp", {
           method: "POST",
-          headers: { origin: "https://evil.example" },
+          headers: { "content-type": "application/json", origin: "https://evil.example" },
           body: call,
         }),
       )
       expect(denied.status).toBe(403)
       const response = await handler(
-        request("/mcp", { method: "POST", headers: { origin: "https://one.example" }, body: call }),
+        request("/mcp", {
+          method: "POST",
+          headers: { "content-type": "application/json", origin: "https://one.example" },
+          body: call,
+        }),
       )
       expect(response.headers.get("access-control-allow-origin")).toBe("https://one.example")
       expect(fetchMock).toHaveBeenCalledWith(
@@ -186,7 +202,13 @@ describe("Cloudflare Worker runtime", () => {
 
   it("rejects anonymous MCP calls with the default Worker configuration", async () => {
     const handler = createWorkerApplication({})
-    const response = await handler(request("/mcp", { method: "POST", body: call }))
+    const response = await handler(
+      request("/mcp", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: call,
+      }),
+    )
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toMatchObject({
       jsonrpc: "2.0",
@@ -197,7 +219,13 @@ describe("Cloudflare Worker runtime", () => {
 
   it("allows MCP calls when anonymous access is explicitly enabled", async () => {
     const handler = createWorkerApplication({ MCP_ALLOW_ANONYMOUS: "true" })
-    const response = await handler(request("/mcp", { method: "POST", body: call }))
+    const response = await handler(
+      request("/mcp", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: call,
+      }),
+    )
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toMatchObject({
       jsonrpc: "2.0",

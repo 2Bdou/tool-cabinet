@@ -1,6 +1,6 @@
-import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
 import { ApiKeyManager, defaultApiKeyFile, hashApiKey } from "../../src/mcp/api-keys"
 import { ApiKeyAuthenticator } from "../../src/mcp/auth"
@@ -15,7 +15,9 @@ afterEach(async () => {
 async function path(): Promise<string> {
   const directory = await mkdtemp(join(tmpdir(), "tool-cabinet-keys-"))
   directories.push(directory)
-  return join(directory, "nested", "keys.json")
+  const file = join(directory, "nested", "keys.json")
+  await mkdir(dirname(file), { recursive: true })
+  return file
 }
 
 describe("ApiKeyManager", () => {

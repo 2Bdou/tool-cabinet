@@ -85,9 +85,7 @@ describe("McpServer protocol", () => {
       id: null,
       error: { code: -32600 },
     })
-    await expect(
-      server.handleMessage({ jsonrpc: "2.0", method: "missing" }),
-    ).resolves.toMatchObject({ error: { code: -32600 } })
+    await expect(server.handleMessage({ jsonrpc: "2.0", method: "missing" })).resolves.toBeNull()
     await expect(
       server.handleMessage({ jsonrpc: "2.0", id: "x", method: 1 }),
     ).resolves.toMatchObject({ id: "x", error: { code: -32600 } })
@@ -128,6 +126,18 @@ describe("McpServer protocol", () => {
         authHeaders("read"),
       ),
     ).resolves.toMatchObject({ error: { code: -32003 } })
+  })
+
+  it("omits undefined instructions and returns null for an invalid request id", async () => {
+    const server = new McpServer({
+      registry: new ToolRegistry(),
+      serverInfo: { name: "minimal", version: "1" },
+    })
+    const initialized = resultOf(await server.handleMessage(request(1, "initialize")))
+    expect(initialized).not.toHaveProperty("instructions")
+    await expect(
+      server.handleMessage({ jsonrpc: "2.0", id: true, method: "ping" }),
+    ).resolves.toMatchObject({ id: null, error: { code: -32600 } })
   })
 })
 

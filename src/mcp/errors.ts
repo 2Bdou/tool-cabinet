@@ -73,10 +73,7 @@ export class McpError extends Error {
   }
 }
 
-export function toMcpError(
-  error: unknown,
-  options: ErrorConversionOptions = {},
-): McpError {
+export function toMcpError(error: unknown, options: ErrorConversionOptions = {}): McpError {
   if (error instanceof McpError) return error
 
   if (options.exposeInternalErrors && error instanceof Error && error.message) {

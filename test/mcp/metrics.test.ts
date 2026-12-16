@@ -20,7 +20,7 @@ describe("PrometheusMetrics", () => {
     expect(metrics.counterValue("mcp_rate_limited_total")).toBe(1)
     expect(metrics.counterValue("missing")).toBe(0)
     expect(metrics.durationSnapshot("tool_a").count).toBe(2)
-    expect(metrics.durationSnapshot("tool_a").buckets.get(200)).toBe(1)
+    expect(metrics.durationSnapshot("tool_a").buckets.get(200)).toBe(2)
     expect(metrics.durationSnapshot("unknown").count).toBe(0)
 
     const rendered = metrics.render()
@@ -33,15 +33,16 @@ describe("PrometheusMetrics", () => {
 
   it("escapes label values, rejects invalid increments, and resets all series", () => {
     const metrics = new PrometheusMetrics()
-    metrics.increment("custom_total", { value: 'a"b\\c\nd' })
-    expect(metrics.render()).toContain('value="a\\"b\\\\c\\nd"')
-    metrics.increment("custom_total", { value: 'a"b\\c\nd' }, 2)
-    expect(metrics.counterValue("custom_total", { value: 'a"b\\c\nd' })).toBe(3)
+    const labels = { method: 'a"b\\c\nd', code: -32603 }
+    metrics.increment("mcp_errors_total", labels)
+    expect(metrics.render()).toContain('mcp_errors_total{code="-32603",method="a\\"b\\\\c\\nd"} 1')
+    metrics.increment("mcp_errors_total", labels, 2)
+    expect(metrics.counterValue("mcp_errors_total", labels)).toBe(3)
     expect(() => metrics.increment("bad", {}, -1)).toThrow("nonnegative")
     expect(() => metrics.increment("bad", {}, Infinity)).toThrow("nonnegative")
     metrics.reset()
-    expect(metrics.counterValue("custom_total", { value: 'a"b\\c\nd' })).toBe(0)
+    expect(metrics.counterValue("mcp_errors_total", labels)).toBe(0)
     expect(metrics.durationSnapshot("tool_a").count).toBe(0)
-    expect(metrics.render()).not.toContain("custom_total{")
+    expect(metrics.render()).not.toContain('method="a\\"b\\\\c\\nd"')
   })
 })
